@@ -1,7 +1,9 @@
 {
   "frozen_pairs": {
     "USDCHF=X": "2026-11-30T22:10:00+00:00",
-    "EURCHF=X": "2026-11-30T22:10:00+00:00"
+    "EURCHF=X": "2026-11-30T22:10:00+00:00",
+    "AUDCHF=X": "2026-11-30T22:15:00+00:00",
+    "NZDCHF=X": "2026-11-30T22:15:00+00:00"
   },
   "open_trades": [
     {
@@ -18,6 +20,22 @@
       "type": "CALL",
       "entry_price": 0.9150699973106384,
       "entry_time": "2026-11-30T21:55:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "24a48497",
+      "symbol": "AUDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.5547199845314026,
+      "entry_time": "2026-11-30T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "b21030fe",
+      "symbol": "NZDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.45559999346733093,
+      "entry_time": "2026-11-30T22:00:00+00:00",
       "signal_sent": true
     }
   ],
@@ -123,7 +141,7 @@
     }
   ],
   "daily_counter_date": "2026-12-01",
-  "daily_signal_count": 2,
+  "daily_signal_count": 4,
   "last_daily_report": "2026-11-30",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
