@@ -1,27 +1,9 @@
 {
   "frozen_pairs": {
-    "USDCHF=X": "2026-11-30T22:10:00+00:00",
-    "EURCHF=X": "2026-11-30T22:10:00+00:00",
     "AUDCHF=X": "2026-11-30T22:15:00+00:00",
     "NZDCHF=X": "2026-11-30T22:15:00+00:00"
   },
   "open_trades": [
-    {
-      "id": "8286b847",
-      "symbol": "USDCHF=X",
-      "type": "CALL",
-      "entry_price": 0.8402400016784668,
-      "entry_time": "2026-11-30T21:55:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "f7a90f09",
-      "symbol": "EURCHF=X",
-      "type": "CALL",
-      "entry_price": 0.9150699973106384,
-      "entry_time": "2026-11-30T21:55:00+00:00",
-      "signal_sent": true
-    },
     {
       "id": "24a48497",
       "symbol": "AUDCHF=X",
@@ -138,6 +120,28 @@
       "exit_time": "2026-11-30T20:55:00+00:00",
       "win": false,
       "pips": 1.4
+    },
+    {
+      "id": "8286b847",
+      "symbol": "USDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.8402400016784668,
+      "exit_price": 0.8408200144767761,
+      "entry_time": "2026-11-30T21:55:00+00:00",
+      "exit_time": "2026-11-30T22:10:00+00:00",
+      "win": true,
+      "pips": 5.8
+    },
+    {
+      "id": "f7a90f09",
+      "symbol": "EURCHF=X",
+      "type": "CALL",
+      "entry_price": 0.9150699973106384,
+      "exit_price": 0.9154000282287598,
+      "entry_time": "2026-11-30T21:55:00+00:00",
+      "exit_time": "2026-11-30T22:10:00+00:00",
+      "win": true,
+      "pips": 3.3
     }
   ],
   "daily_counter_date": "2026-12-01",
