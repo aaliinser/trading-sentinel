@@ -1,9 +1,20 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "AUDUSD=X": "2026-11-30T00:15:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "52cf51ad",
+      "symbol": "AUDUSD=X",
+      "type": "CALL",
+      "entry_price": 0.6642752885818481,
+      "entry_time": "2026-11-30T00:00:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [],
-  "daily_counter_date": "",
-  "daily_signal_count": 0,
+  "daily_counter_date": "2026-11-30",
+  "daily_signal_count": 1,
   "last_daily_report": "2026-11-29",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-10"
