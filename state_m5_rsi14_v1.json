@@ -1,17 +1,6 @@
 {
-  "frozen_pairs": {
-    "USDJPY=X": "2026-12-01T15:20:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "a4881b36",
-      "symbol": "USDJPY=X",
-      "type": "PUT",
-      "entry_price": 160.10499572753906,
-      "entry_time": "2026-12-01T15:05:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -265,6 +254,17 @@
       "exit_time": "2026-12-01T13:55:00+00:00",
       "win": true,
       "pips": 2.5
+    },
+    {
+      "id": "a4881b36",
+      "symbol": "USDJPY=X",
+      "type": "PUT",
+      "entry_price": 160.10499572753906,
+      "exit_price": 160.0749969482422,
+      "entry_time": "2026-12-01T15:05:00+00:00",
+      "exit_time": "2026-12-01T15:20:00+00:00",
+      "win": true,
+      "pips": 3.0
     }
   ],
   "daily_counter_date": "2026-12-01",
