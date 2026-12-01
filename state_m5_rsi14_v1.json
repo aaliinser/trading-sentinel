@@ -1,7 +1,8 @@
 {
   "frozen_pairs": {
     "EURCHF=X": "2026-12-01T22:15:00+00:00",
-    "GBPCHF=X": "2026-12-01T22:15:00+00:00"
+    "GBPCHF=X": "2026-12-01T22:15:00+00:00",
+    "USDCHF=X": "2026-12-01T22:20:00+00:00"
   },
   "open_trades": [
     {
@@ -18,6 +19,14 @@
       "type": "CALL",
       "entry_price": 1.1006699800491333,
       "entry_time": "2026-12-01T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "e584278f",
+      "symbol": "USDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.8457300066947937,
+      "entry_time": "2026-12-01T22:05:00+00:00",
       "signal_sent": true
     }
   ],
@@ -310,7 +319,7 @@
     }
   ],
   "daily_counter_date": "2026-12-02",
-  "daily_signal_count": 2,
+  "daily_signal_count": 3,
   "last_daily_report": "2026-12-01",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
