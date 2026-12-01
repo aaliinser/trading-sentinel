@@ -1,23 +1,14 @@
 {
   "frozen_pairs": {
-    "GBPUSD=X": "2026-12-01T08:00:00+00:00",
-    "USDCHF=X": "2026-12-01T08:00:00+00:00"
+    "CADCHF=X": "2026-12-01T08:10:00+00:00"
   },
   "open_trades": [
     {
-      "id": "7b3800e8",
-      "symbol": "GBPUSD=X",
-      "type": "PUT",
-      "entry_price": 1.3065404891967773,
-      "entry_time": "2026-12-01T07:45:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "6dd28239",
-      "symbol": "USDCHF=X",
+      "id": "9e4b273c",
+      "symbol": "CADCHF=X",
       "type": "CALL",
-      "entry_price": 0.8395199775695801,
-      "entry_time": "2026-12-01T07:45:00+00:00",
+      "entry_price": 0.5885300040245056,
+      "entry_time": "2026-12-01T07:55:00+00:00",
       "signal_sent": true
     }
   ],
@@ -208,10 +199,32 @@
       "exit_time": "2026-12-01T07:50:00+00:00",
       "win": false,
       "pips": 4.76
+    },
+    {
+      "id": "7b3800e8",
+      "symbol": "GBPUSD=X",
+      "type": "PUT",
+      "entry_price": 1.3065404891967773,
+      "exit_price": 1.3071212768554688,
+      "entry_time": "2026-12-01T07:45:00+00:00",
+      "exit_time": "2026-12-01T08:00:00+00:00",
+      "win": false,
+      "pips": 5.81
+    },
+    {
+      "id": "6dd28239",
+      "symbol": "USDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.8395199775695801,
+      "exit_price": 0.838949978351593,
+      "entry_time": "2026-12-01T07:45:00+00:00",
+      "exit_time": "2026-12-01T08:00:00+00:00",
+      "win": false,
+      "pips": 5.7
     }
   ],
   "daily_counter_date": "2026-12-01",
-  "daily_signal_count": 10,
+  "daily_signal_count": 11,
   "last_daily_report": "2026-11-30",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
