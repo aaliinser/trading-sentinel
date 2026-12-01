@@ -1,26 +1,8 @@
 {
   "frozen_pairs": {
-    "EURCHF=X": "2026-12-01T22:15:00+00:00",
-    "GBPCHF=X": "2026-12-01T22:15:00+00:00",
     "USDCHF=X": "2026-12-01T22:20:00+00:00"
   },
   "open_trades": [
-    {
-      "id": "ab007110",
-      "symbol": "EURCHF=X",
-      "type": "CALL",
-      "entry_price": 0.9189800024032593,
-      "entry_time": "2026-12-01T22:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "681f0cef",
-      "symbol": "GBPCHF=X",
-      "type": "CALL",
-      "entry_price": 1.1006699800491333,
-      "entry_time": "2026-12-01T22:00:00+00:00",
-      "signal_sent": true
-    },
     {
       "id": "e584278f",
       "symbol": "USDCHF=X",
@@ -316,6 +298,28 @@
       "exit_time": "2026-12-01T21:50:00+00:00",
       "win": true,
       "pips": 6.4
+    },
+    {
+      "id": "ab007110",
+      "symbol": "EURCHF=X",
+      "type": "CALL",
+      "entry_price": 0.9189800024032593,
+      "exit_price": 0.9187800288200378,
+      "entry_time": "2026-12-01T22:00:00+00:00",
+      "exit_time": "2026-12-01T22:15:00+00:00",
+      "win": false,
+      "pips": 2.0
+    },
+    {
+      "id": "681f0cef",
+      "symbol": "GBPCHF=X",
+      "type": "CALL",
+      "entry_price": 1.1006699800491333,
+      "exit_price": 1.101289987564087,
+      "entry_time": "2026-12-01T22:00:00+00:00",
+      "exit_time": "2026-12-01T22:15:00+00:00",
+      "win": true,
+      "pips": 6.2
     }
   ],
   "daily_counter_date": "2026-12-02",
