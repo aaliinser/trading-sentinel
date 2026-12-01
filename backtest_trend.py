@@ -9,312 +9,522 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-8s | %(message)s",
     datefmt="%H:%M:%S",
 )
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("SMC_M1_LAB")
 
-# جميع أزواج الفوركس الـ 28 (شامل أزواج الين JPY)
+# أزواج الفوركس الرئيسية والتقاطعية عالية السيولة (مناسبة لفريم الدقيقة والسبريد المنخفض)
 PAIRS = [
-    "EURUSD=X", "GBPUSD=X", "AUDUSD=X", "USDCAD=X", "NZDUSD=X", "USDCHF=X",
-    "EURGBP=X", "EURCHF=X", "EURAUD=X", "EURCAD=X", "EURNZD=X",
-    "GBPAUD=X", "GBPCHF=X", "GBPCAD=X", "GBPNZD=X",
-    "AUDCAD=X", "AUDCHF=X", "AUDNZD=X",
-    "CADCHF=X", "NZDCAD=X", "NZDCHF=X",
-    "USDJPY=X", "EURJPY=X", "GBPJPY=X", "AUDJPY=X", "CADJPY=X", "CHFJPY=X", "NZDJPY=X",
+    "EURUSD=X", "GBPUSD=X", "USDJPY=X", "AUDUSD=X", "USDCAD=X", "NZDUSD=X", "USDCHF=X",
+    "EURGBP=X", "EURJPY=X", "GBPJPY=X", "AUDJPY=X", "EURAUD=X", "EURCHF=X", "GBPAUD=X",
 ]
 
-INTERVAL = "5m"
-EXPIRY_CANDLES = 1   # مدة الصفقة: 5 دقائق (شمعة واحدة)
-PERIOD = "60d"
-PAYOUT = 0.85
-STAKE = 10.0
-CALM_HOURS = {22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8}
+RISK_USD = 10.0           # مخاطرة ثابتة 10$ لكل صفقة
+SPREAD_PIPS = 0.5         # خصم سبريد واقعي 0.5 بيب (5 بوينت)
+SL_BUFFER_PIPS = 0.2      # هامش أمان 2 بوينت فوق/تحت أوردر بلوك الدقيقة
+MAX_SETUP_WAIT_MINS = 90  # أقصى مدة انتظار لاكتمال شروط الدقيقة بعد لمس منطقة الفريم الأكبر
 
 
-def compute_all_indicators(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
-    c = df["close"]
-    h = df["high"]
-    l = df["low"]
-    o = df["open"]
+def detect_htf_order_blocks(df: pd.DataFrame, tf_label: str, require_fvg: bool = False) -> list[dict]:
+    """
+    استخراج مناطق الأوردر بلوك (Order Blocks) على الفريمات الأكبر (15m, 5m, 3m):
+    - Bullish OB: آخر شمعة هابطة قبل موجة صعود تكسر قمة سابقة (BOS)
+    - Bearish OB: آخر شمعة صاعدة قبل موجة هبوط تكسر قاع سابق (BOS)
+    """
+    obs = []
+    n = len(df)
+    if n < 20:
+        return obs
 
-    # 1. Bollinger Bands (20) & Z-Score
-    sma20 = c.rolling(20, min_periods=20).mean()
-    std20 = c.rolling(20, min_periods=20).std()
-    df["bb20_u"] = sma20 + 2.0 * std20
-    df["bb20_l"] = sma20 - 2.0 * std20
-    df["bb22_u"] = sma20 + 2.2 * std20
-    df["bb22_l"] = sma20 - 2.2 * std20
-    df["bb25_u"] = sma20 + 2.5 * std20
-    df["bb25_l"] = sma20 - 2.5 * std20
-    df["zscore"] = (c - sma20) / std20.replace(0.0, np.nan)
+    opens = df["open"].to_numpy()
+    highs = df["high"].to_numpy()
+    lows = df["low"].to_numpy()
+    closes = df["close"].to_numpy()
+    times = df.index
 
-    # 2. RSI (2, 3, 7, 14)
-    delta = c.diff()
-    gain = delta.clip(lower=0.0)
-    loss = -delta.clip(upper=0.0)
-    for p in (2, 3, 7, 14):
-        ag = gain.ewm(alpha=1.0 / p, min_periods=p, adjust=False).mean()
-        al = loss.ewm(alpha=1.0 / p, min_periods=p, adjust=False).mean()
-        df[f"rsi{p}"] = 100.0 - (100.0 / (1.0 + ag / al.replace(0.0, np.nan)))
+    swing_lookback = 6
+    for i in range(swing_lookback, n - 3):
+        recent_swing_high = np.max(highs[i - swing_lookback : i])
+        recent_swing_low = np.min(lows[i - swing_lookback : i])
 
-    # 3. ATR (14) & ADX (14)
-    tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
-    atr = tr.ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
-    df["atr"] = atr
+        # 1) Bullish Order Block (شمعة هابطة يتبعها اندفاع صاعد يكسر القمة)
+        if closes[i] < opens[i]:
+            impulse_high = np.max(highs[i + 1 : i + 4])
+            impulse_close = np.max(closes[i + 1 : i + 4])
+            has_fvg = lows[i + 2] > highs[i]
+            if impulse_close > recent_swing_high and impulse_high > highs[i]:
+                if (not require_fvg) or has_fvg:
+                    obs.append({
+                        "tf": tf_label,
+                        "dir": "BUY",
+                        "low": float(lows[i]),
+                        "high": float(highs[i]),
+                        "created_time": times[i + 2],
+                        "active": True,
+                    })
 
-    up_m = h - h.shift(1)
-    dn_m = l.shift(1) - l
-    pdm = np.where((up_m > dn_m) & (up_m > 0), up_m, 0.0)
-    mdm = np.where((dn_m > up_m) & (dn_m > 0), dn_m, 0.0)
-    pdi = 100.0 * pd.Series(pdm, index=df.index).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean() / atr
-    mdi = 100.0 * pd.Series(mdm, index=df.index).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean() / atr
-    dx = 100.0 * (pdi - mdi).abs() / (pdi + mdi).replace(0.0, np.nan)
-    df["adx"] = dx.ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
-
-    # 4. Williams %R (14) & Stochastic (5, 3)
-    h14 = h.rolling(14, min_periods=14).max()
-    l14 = l.rolling(14, min_periods=14).min()
-    df["willr"] = -100.0 * (h14 - c) / (h14 - l14).replace(0.0, np.nan)
-
-    h5 = h.rolling(5, min_periods=5).max()
-    l5 = l.rolling(5, min_periods=5).min()
-    df["stoch5"] = (100.0 * (c - l5) / (h5 - l5).replace(0.0, np.nan)).rolling(3, min_periods=3).mean()
-
-    # 5. CCI (14)
-    tp = (h + l + c) / 3.0
-    tp_sma = tp.rolling(14, min_periods=14).mean()
-    mad = tp.rolling(14, min_periods=14).apply(lambda x: np.mean(np.abs(x - np.mean(x))), raw=True)
-    df["cci14"] = (tp - tp_sma) / (0.015 * mad.replace(0.0, np.nan))
-
-    # 6. Streaks & Candle Body
-    is_red = (c < o).astype(int)
-    is_grn = (c > o).astype(int)
-    df["red_3"] = is_red.rolling(3).sum() == 3
-    df["red_4"] = is_red.rolling(4).sum() == 4
-    df["red_5"] = is_red.rolling(5).sum() == 5
-    df["grn_3"] = is_grn.rolling(3).sum() == 3
-    df["grn_4"] = is_grn.rolling(4).sum() == 4
-    df["grn_5"] = is_grn.rolling(5).sum() == 5
-    df["body"] = (c - o).abs()
-
-    return df
+        # 2) Bearish Order Block (شمعة صاعدة يتبعها اندفاع هابط يكسر القاع)
+        elif closes[i] > opens[i]:
+            impulse_low = np.min(lows[i + 1 : i + 4])
+            impulse_close = np.min(closes[i + 1 : i + 4])
+            has_fvg = highs[i + 2] < lows[i]
+            if impulse_close < recent_swing_low and impulse_low < lows[i]:
+                if (not require_fvg) or has_fvg:
+                    obs.append({
+                        "tf": tf_label,
+                        "dir": "SELL",
+                        "low": float(lows[i]),
+                        "high": float(highs[i]),
+                        "created_time": times[i + 2],
+                        "active": True,
+                    })
+    return obs
 
 
-def build_45_core_signals(df: pd.DataFrame) -> dict[str, np.ndarray]:
-    """45 نواة إشارة × 2 توقيت (All / Calm) = 90 استراتيجية على فريم 5m بانتهاء 5m"""
-    c = df["close"].to_numpy()
-    o = df["open"].to_numpy()
-    adx = df["adx"].to_numpy()
-    atr = df["atr"].to_numpy()
-    body = df["body"].to_numpy()
-    z = df["zscore"].to_numpy()
-    cci = df["cci14"].to_numpy()
-    wr = df["willr"].to_numpy()
-    st5 = df["stoch5"].to_numpy()
+def is_confirmation_candle(
+    o_prev: float, c_prev: float,
+    o_curr: float, c_curr: float,
+    direction: str
+) -> bool:
+    """
+    الشرط 3: شمعة تأكيد على فريم الدقيقة:
+    - شمعة تكسر جسم اللي قبلها (إغلاق يتجاوز أعلى/أدنى جسم الشمعة السابقة)
+    - أو شمعة ابتلاعية (Engulfing)
+    """
+    prev_body_top = max(o_prev, c_prev)
+    prev_body_bot = min(o_prev, c_prev)
+    prev_body_size = abs(c_prev - o_prev)
+    curr_body_size = abs(c_curr - o_curr)
 
-    r2, r3, r7, r14 = df["rsi2"].to_numpy(), df["rsi3"].to_numpy(), df["rsi7"].to_numpy(), df["rsi14"].to_numpy()
-    b20_u, b20_l = df["bb20_u"].to_numpy(), df["bb20_l"].to_numpy()
-    b22_u, b22_l = df["bb22_u"].to_numpy(), df["bb22_l"].to_numpy()
-    b25_u, b25_l = df["bb25_u"].to_numpy(), df["bb25_l"].to_numpy()
+    if direction == "BUY":
+        if c_curr <= o_curr:
+            return False
+        breaks_prev_body = c_curr > prev_body_top
+        is_engulfing = (c_curr > prev_body_top) and (o_curr <= prev_body_bot) and (curr_body_size > prev_body_size)
+        return breaks_prev_body or is_engulfing
 
-    r3_s, r4_s, r5_s = df["red_3"].to_numpy(), df["red_4"].to_numpy(), df["red_5"].to_numpy()
-    g3_s, g4_s, g5_s = df["grn_3"].to_numpy(), df["grn_4"].to_numpy(), df["grn_5"].to_numpy()
+    else:  # SELL
+        if c_curr >= o_curr:
+            return False
+        breaks_prev_body = c_curr < prev_body_bot
+        is_engulfing = (c_curr < prev_body_bot) and (o_curr >= prev_body_top) and (curr_body_size > prev_body_size)
+        return breaks_prev_body or is_engulfing
 
-    a25 = adx < 25.0
-    a20 = adx < 20.0
-    red = c < o
-    grn = c > o
-    big12 = body > (atr * 1.2)
-    big15 = body > (atr * 1.5)
 
-    def sig(cm, pm):
-        out = np.zeros(len(df), dtype=np.int8)
-        out[cm] = 1
-        out[pm] = -1
-        return out
+def simulate_pair_smc(
+    df_1m: pd.DataFrame,
+    htf_obs: list[dict],
+    pip_size: float,
+    max_sl_points: float = 60.0,
+    use_be_at_1r: bool = True,
+    spread_pips: float = SPREAD_PIPS,
+) -> list[dict]:
+    """
+    محاكاة الاستراتيجية خطوة بخطوة على فريم الدقيقة (1m):
+    1. وصول السعر لمنطقة HTF OB (15m / 5m / 3m)
+    2. تحديد آخر تصحيح / إنديوسمنت (IDM) على 1m وانتظار كسره
+    3. تحديد 1m OB وانتظار العودة إليه + شمعة تأكيد (كسر جسم أو ابتلاعية)
+    4. فحص شرط وقف الخسارة <= max_sl_points (60 نقطة = 6.0 بيب)
+    5. إدارة الصفقة: تأمين عند 1:1 (Breakeven) وهدف 1:2
+    """
+    trades = []
+    n = len(df_1m)
+    if n < 50:
+        return trades
+
+    times = df_1m.index
+    opens = df_1m["open"].to_numpy()
+    highs = df_1m["high"].to_numpy()
+    lows = df_1m["low"].to_numpy()
+    closes = df_1m["close"].to_numpy()
+
+    max_sl_price = (max_sl_points / 10.0) * pip_size
+    spread_price = spread_pips * pip_size
+    buffer_price = SL_BUFFER_PIPS * pip_size
+
+    obs_pool = [dict(ob) for ob in htf_obs]
+
+    setup = None
+    in_trade = False
+    trade_data = None
+
+    for i in range(10, n):
+        t = times[i]
+        o, h, l, c = opens[i], highs[i], lows[i], closes[i]
+
+        # ─── أولاً: إدارة الصفقة المفتوحة حالياً ───
+        if in_trade and trade_data is not None:
+            d = trade_data["dir"]
+            entry = trade_data["entry"]
+            sl = trade_data["sl"]
+            tp = trade_data["tp"]
+            be_trigger = trade_data["be_trigger"]
+            be_locked = trade_data["be_locked"]
+
+            if d == "BUY":
+                if l <= sl:
+                    r_mult = 0.0 if be_locked else -1.0
+                    outcome = "BE" if be_locked else "LOSS"
+                    trades.append({**trade_data, "exit_time": t, "outcome": outcome, "r": r_mult})
+                    in_trade = False
+                    trade_data = None
+                    continue
+
+                if use_be_at_1r and (not be_locked) and h >= be_trigger:
+                    be_locked = True
+                    sl = entry
+                    trade_data["be_locked"] = True
+                    trade_data["sl"] = sl
+
+                if h >= tp:
+                    trades.append({**trade_data, "exit_time": t, "outcome": "WIN", "r": 2.0})
+                    in_trade = False
+                    trade_data = None
+                    continue
+
+            else:  # SELL
+                if h >= sl:
+                    r_mult = 0.0 if be_locked else -1.0
+                    outcome = "BE" if be_locked else "LOSS"
+                    trades.append({**trade_data, "exit_time": t, "outcome": outcome, "r": r_mult})
+                    in_trade = False
+                    trade_data = None
+                    continue
+
+                if use_be_at_1r and (not be_locked) and l <= be_trigger:
+                    be_locked = True
+                    sl = entry
+                    trade_data["be_locked"] = True
+                    trade_data["sl"] = sl
+
+                if l <= tp:
+                    trades.append({**trade_data, "exit_time": t, "outcome": "WIN", "r": 2.0})
+                    in_trade = False
+                    trade_data = None
+                    continue
+
+            continue
+
+        # ─── ثانياً: تحديث صلاحية مناطق HTF OB ───
+        for ob in obs_pool:
+            if not ob["active"] or ob["created_time"] >= t:
+                continue
+            if ob["dir"] == "BUY" and c < ob["low"]:
+                ob["active"] = False
+            elif ob["dir"] == "SELL" and c > ob["high"]:
+                ob["active"] = False
+
+        # ─── ثالثاً: البحث عن لمس منطقة HTF OB إذا لم يكن هناك إعداد نشط ───
+        if setup is None:
+            for ob in obs_pool:
+                if not ob["active"] or ob["created_time"] >= t:
+                    continue
+                touched = (l <= ob["high"]) and (h >= ob["low"])
+                if touched:
+                    lookback_slice_h = highs[max(0, i - 8) : i]
+                    lookback_slice_l = lows[max(0, i - 8) : i]
+                    if ob["dir"] == "BUY":
+                        idm_level = float(np.max(lookback_slice_h))
+                    else:
+                        idm_level = float(np.min(lookback_slice_l))
+
+                    setup = {
+                        "htf_tf": ob["tf"],
+                        "dir": ob["dir"],
+                        "htf_low": ob["low"],
+                        "htf_high": ob["high"],
+                        "tap_time": t,
+                        "tap_idx": i,
+                        "idm_level": idm_level,
+                        "idm_broken": False,
+                        "m1_ob_low": None,
+                        "m1_ob_high": None,
+                        "m1_ob_retested": False,
+                    }
+                    ob["active"] = False
+                    break
+            continue
+
+        # ─── رابعاً: تتبع مراحل فريم الدقيقة (1m) داخل الإعداد النشط ───
+        if (t - setup["tap_time"]).total_seconds() > MAX_SETUP_WAIT_MINS * 60:
+            setup = None
+            continue
+        if setup["dir"] == "BUY" and c < setup["htf_low"]:
+            setup = None
+            continue
+        if setup["dir"] == "SELL" and c > setup["htf_high"]:
+            setup = None
+            continue
+
+        # المرحلة A: انتظار كسر الإنديوسمنت / آخر تصحيح على 1m
+        if not setup["idm_broken"]:
+            if setup["dir"] == "BUY":
+                if i >= 2 and highs[i - 1] < setup["idm_level"] and highs[i - 1] > highs[i - 2] and highs[i - 1] > h:
+                    setup["idm_level"] = float(highs[i - 1])
+
+                if c > setup["idm_level"]:
+                    ob_idx = None
+                    for k in range(i - 1, max(setup["tap_idx"] - 3, 0) - 1, -1):
+                        if closes[k] < opens[k]:
+                            ob_idx = k
+                            break
+                    if ob_idx is not None:
+                        setup["idm_broken"] = True
+                        setup["m1_ob_low"] = float(lows[ob_idx])
+                        setup["m1_ob_high"] = float(highs[ob_idx])
+                    else:
+                        setup = None
+            else:  # SELL
+                if i >= 2 and lows[i - 1] > setup["idm_level"] and lows[i - 1] < lows[i - 2] and lows[i - 1] < l:
+                    setup["idm_level"] = float(lows[i - 1])
+
+                if c < setup["idm_level"]:
+                    ob_idx = None
+                    for k in range(i - 1, max(setup["tap_idx"] - 3, 0) - 1, -1):
+                        if closes[k] > opens[k]:
+                            ob_idx = k
+                            break
+                    if ob_idx is not None:
+                        setup["idm_broken"] = True
+                        setup["m1_ob_low"] = float(lows[ob_idx])
+                        setup["m1_ob_high"] = float(highs[ob_idx])
+                    else:
+                        setup = None
+            continue
+
+        # المرحلة B: انتظار عودة السعر إلى أوردر بلوك الدقيقة (1m OB)
+        if not setup["m1_ob_retested"]:
+            if setup["dir"] == "BUY":
+                if c < setup["m1_ob_low"]:
+                    setup = None
+                    continue
+                if l <= setup["m1_ob_high"]:
+                    setup["m1_ob_retested"] = True
+            else:
+                if c > setup["m1_ob_high"]:
+                    setup = None
+                    continue
+                if h >= setup["m1_ob_low"]:
+                    setup["m1_ob_retested"] = True
+
+        # المرحلة C: انتظار شمعة التأكيد (كسر جسم الشمعة السابقة أو ابتلاعية) بعد لمس 1m OB
+        if setup["m1_ob_retested"]:
+            if setup["dir"] == "BUY" and c < setup["m1_ob_low"]:
+                setup = None
+                continue
+            if setup["dir"] == "SELL" and c > setup["m1_ob_high"]:
+                setup = None
+                continue
+
+            if is_confirmation_candle(opens[i - 1], closes[i - 1], o, c, setup["dir"]):
+                if setup["dir"] == "BUY":
+                    entry = c + spread_price
+                    sl = setup["m1_ob_low"] - buffer_price
+                    sl_dist = entry - sl
+                else:
+                    entry = c - spread_price
+                    sl = setup["m1_ob_high"] + buffer_price
+                    sl_dist = sl - entry
+
+                # الشرط 5: في حالة أن الخسارة تتعدى 60 نقطة (6.0 بيب) لا نفعل الصفقة
+                if sl_dist <= 0 or sl_dist > max_sl_price:
+                    setup = None
+                    continue
+
+                tp = entry + (2.0 * sl_dist) if setup["dir"] == "BUY" else entry - (2.0 * sl_dist)
+                be_trigger = entry + (1.0 * sl_dist) if setup["dir"] == "BUY" else entry - (1.0 * sl_dist)
+
+                in_trade = True
+                trade_data = {
+                    "htf_tf": setup["htf_tf"],
+                    "dir": setup["dir"],
+                    "entry_time": t,
+                    "entry": float(entry),
+                    "sl": float(sl),
+                    "tp": float(tp),
+                    "be_trigger": float(be_trigger),
+                    "be_locked": False,
+                    "sl_points": round((sl_dist / pip_size) * 10.0, 1),
+                }
+                setup = None
+
+    return trades
+
+
+def summarize_trades(trades: list[dict], label: str) -> dict:
+    total = len(trades)
+    if total == 0:
+        return {
+            "config": label, "trades": 0, "wins": 0, "be": 0, "losses": 0,
+            "win_rate": 0.0, "non_loss_rate": 0.0, "net_r": 0.0, "net_usd": 0.0,
+            "profit_factor": 0.0, "max_dd_usd": 0.0, "avg_sl_pts": 0.0,
+        }
+
+    wins = sum(1 for t in trades if t["outcome"] == "WIN")
+    be = sum(1 for t in trades if t["outcome"] == "BE")
+    losses = sum(1 for t in trades if t["outcome"] == "LOSS")
+
+    net_r = sum(t["r"] for t in trades)
+    net_usd = net_r * RISK_USD
+    gross_profit = wins * 2.0 * RISK_USD
+    gross_loss = losses * 1.0 * RISK_USD
+    pf = (gross_profit / gross_loss) if gross_loss > 0 else float("inf")
+
+    equity = 0.0
+    peak = 0.0
+    max_dd = 0.0
+    for t in sorted(trades, key=lambda x: x["entry_time"]):
+        equity += t["r"] * RISK_USD
+        if equity > peak:
+            peak = equity
+        dd = peak - equity
+        if dd > max_dd:
+            max_dd = dd
+
+    avg_sl_pts = float(np.mean([t["sl_points"] for t in trades]))
+    win_rate = (wins / total) * 100.0
+    non_loss_rate = ((wins + be) / total) * 100.0
 
     return {
-        # --- العائلة 1: BB + RSI (9) ---
-        "F1_BB20_R14_25_A25": sig(a25 & red & (c < b20_l) & (r14 < 25), a25 & grn & (c > b20_u) & (r14 > 75)),
-        "F1_BB20_R14_22_A25": sig(a25 & red & (c < b20_l) & (r14 < 22), a25 & grn & (c > b20_u) & (r14 > 78)),
-        "F1_BB22_R14_25_A25": sig(a25 & red & (c < b22_l) & (r14 < 25), a25 & grn & (c > b22_u) & (r14 > 75)),
-        "F1_BB25_R14_28_A25": sig(a25 & red & (c < b25_l) & (r14 < 28), a25 & grn & (c > b25_u) & (r14 > 72)),
-        "F1_BB20_R14_25_A20": sig(a20 & red & (c < b20_l) & (r14 < 25), a20 & grn & (c > b20_u) & (r14 > 75)),
-        "F1_BB20_R7_15_A25":  sig(a25 & red & (c < b20_l) & (r7 < 15),  a25 & grn & (c > b20_u) & (r7 > 85)),
-        "F1_BB22_R7_15_A25":  sig(a25 & red & (c < b22_l) & (r7 < 15),  a25 & grn & (c > b22_u) & (r7 > 85)),
-        "F1_BB25_R7_20_A25":  sig(a25 & red & (c < b25_l) & (r7 < 20),  a25 & grn & (c > b25_u) & (r7 > 80)),
-        "F1_BB22_R7_12_NoADX": sig(red & (c < b22_l) & (r7 < 12),      grn & (c > b22_u) & (r7 > 88)),
-
-        # --- العائلة 2: RSI(2) & RSI(3) فائق السرعة (9) ---
-        "F2_R2_5_BB20_A25":   sig(a25 & red & (c < b20_l) & (r2 < 5),   a25 & grn & (c > b20_u) & (r2 > 95)),
-        "F2_R2_3_BB20_A25":   sig(a25 & red & (c < b20_l) & (r2 < 3),   a25 & grn & (c > b20_u) & (r2 > 97)),
-        "F2_R2_5_BB22_A25":   sig(a25 & red & (c < b22_l) & (r2 < 5),   a25 & grn & (c > b22_u) & (r2 > 95)),
-        "F2_R2_2_NoADX":      sig(red & (c < b20_l) & (r2 < 2),         grn & (c > b20_u) & (r2 > 98)),
-        "F2_R3_8_BB20_A25":   sig(a25 & red & (c < b20_l) & (r3 < 8),   a25 & grn & (c > b20_u) & (r3 > 92)),
-        "F2_R3_5_BB20_A25":   sig(a25 & red & (c < b20_l) & (r3 < 5),   a25 & grn & (c > b20_u) & (r3 > 95)),
-        "F2_R3_8_BB22_A25":   sig(a25 & red & (c < b22_l) & (r3 < 8),   a25 & grn & (c > b22_u) & (r3 > 92)),
-        "F2_R2_5_BigBody":    sig(a25 & red & big12 & (r2 < 5),         a25 & grn & big12 & (r2 > 95)),
-        "F2_R3_5_A20":        sig(a20 & red & (c < b20_l) & (r3 < 5),   a20 & grn & (c > b20_u) & (r3 > 95)),
-
-        # --- العائلة 3: Williams %R & Stochastic(5,3) (9) ---
-        "F3_WR95_BB20_A25":   sig(a25 & red & (wr < -95) & (c < b20_l), a25 & grn & (wr > -5) & (c > b20_u)),
-        "F3_WR98_BB20_A25":   sig(a25 & red & (wr < -98) & (c < b20_l), a25 & grn & (wr > -2) & (c > b20_u)),
-        "F3_WR95_BB22_A25":   sig(a25 & red & (wr < -95) & (c < b22_l), a25 & grn & (wr > -5) & (c > b22_u)),
-        "F3_WR95_R14_25":     sig(a25 & red & (wr < -95) & (r14 < 25),  a25 & grn & (wr > -5) & (r14 > 75)),
-        "F3_St5_10_BB20_A25": sig(a25 & red & (st5 < 10) & (c < b20_l), a25 & grn & (st5 > 90) & (c > b20_u)),
-        "F3_St5_5_BB20_A25":  sig(a25 & red & (st5 < 5) & (c < b20_l),  a25 & grn & (st5 > 95) & (c > b20_u)),
-        "F3_St5_10_BB22_A25": sig(a25 & red & (st5 < 10) & (c < b22_l), a25 & grn & (st5 > 90) & (c > b22_u)),
-        "F3_St5_10_R14_25":   sig(a25 & red & (st5 < 10) & (r14 < 25),  a25 & grn & (st5 > 90) & (r14 > 75)),
-        "F3_WR95_St5_10":     sig(a25 & red & (wr < -95) & (st5 < 10),  a25 & grn & (wr > -5) & (st5 > 90)),
-
-        # --- العائلة 4: Z-Score + شموع التمدد (9) ---
-        "F4_Z2.2_A25":        sig(a25 & red & (z < -2.2),               a25 & grn & (z > 2.2)),
-        "F4_Z2.5_A25":        sig(a25 & red & (z < -2.5),               a25 & grn & (z > 2.5)),
-        "F4_Z2.8_A25":        sig(a25 & red & (z < -2.8),               a25 & grn & (z > 2.8)),
-        "F4_Z2.2_Big12":      sig(a25 & red & (z < -2.2) & big12,       a25 & grn & (z > 2.2) & big12),
-        "F4_Z2.5_Big12":      sig(a25 & red & (z < -2.5) & big12,       a25 & grn & (z > 2.5) & big12),
-        "F4_Z2.2_Big15":      sig(a25 & red & (z < -2.2) & big15,       a25 & grn & (z > 2.2) & big15),
-        "F4_Z2.5_R14_25":     sig(a25 & red & (z < -2.5) & (r14 < 25),  a25 & grn & (z > 2.5) & (r14 > 75)),
-        "F4_Z2.2_R7_15":      sig(a25 & red & (z < -2.2) & (r7 < 15),   a25 & grn & (z > 2.2) & (r7 > 85)),
-        "F4_Z2.5_A20":        sig(a20 & red & (z < -2.5),               a20 & grn & (z > 2.5)),
-
-        # --- العائلة 5: إنهاك الشموع المتتالية + CCI (9) ---
-        "F5_Strk3_R14_25":    sig(a25 & r3_s & (r14 < 25),              a25 & g3_s & (r14 > 75)),
-        "F5_Strk4_R14_28":    sig(a25 & r4_s & (r14 < 28),              a25 & g4_s & (r14 > 72)),
-        "F5_Strk4_BB20":      sig(a25 & r4_s & (c < b20_l),             a25 & g4_s & (c > b20_u)),
-        "F5_Strk5_BB20":      sig(a25 & r5_s & (c < b20_l),             a25 & g5_s & (c > b20_u)),
-        "F5_Strk5_A25":       sig(a25 & r5_s,                           a25 & g5_s),
-        "F5_CCI180_BB20":     sig(a25 & red & (cci < -180) & (c < b20_l), a25 & grn & (cci > 180) & (c > b20_u)),
-        "F5_CCI200_BB20":     sig(a25 & red & (cci < -200) & (c < b20_l), a25 & grn & (cci > 200) & (c > b20_u)),
-        "F5_CCI220_BB20":     sig(a25 & red & (cci < -220) & (c < b20_l), a25 & grn & (cci > 220) & (c > b20_u)),
-        "F5_CCI180_R14_25":   sig(a25 & red & (cci < -180) & (r14 < 25),  a25 & grn & (cci > 180) & (r14 > 75)),
+        "config": label,
+        "trades": total,
+        "wins": wins,
+        "be": be,
+        "losses": losses,
+        "win_rate": round(win_rate, 2),
+        "non_loss_rate": round(non_loss_rate, 2),
+        "net_r": round(net_r, 2),
+        "net_usd": round(net_usd, 1),
+        "profit_factor": round(pf, 2) if pf != float("inf") else 99.0,
+        "max_dd_usd": round(max_dd, 1),
+        "avg_sl_pts": round(avg_sl_pts, 1),
     }
 
 
 def main():
-    breakeven = (1 / (1 + PAYOUT)) * 100.0
-    logger.info("=" * 88)
-    logger.info(f"90-STRATEGY M5 -> 5m (1-Candle) LAB | 28 Pairs (Incl. JPY) | No Lock | Period={PERIOD}")
-    logger.info("=" * 88)
+    logger.info("=" * 105)
+    logger.info("SMC MULTI-TIMEFRAME BACKTEST LAB (15m/5m/3m OB -> 1m IDM + 1m OB + Confirm | 1:1 BE | 1:2 TP)")
+    logger.info("=" * 105)
 
-    stats = {}
-    time_modes = [("All", False), ("Calm", True)]
-    all_max_ts = []
-    pair_cache = {}
-
+    pair_data = {}
     for pair in PAIRS:
-        df = yf.download(pair, period=PERIOD, interval=INTERVAL, progress=False, auto_adjust=False)
-        if df.empty or len(df) < 50:
-            continue
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df.columns = [c.lower() for c in df.columns]
-        df = df[["open", "high", "low", "close"]].dropna()
-        if df.index.tz is None:
-            df.index = df.index.tz_localize("UTC")
-        all_max_ts.append(df.index.max())
-
-        df = compute_all_indicators(df)
-        cores = build_45_core_signals(df)
-        pair_cache[pair] = (df, cores)
-        logger.info(f"تم تجهيز {pair:<10} ({len(df)} شمعة)")
-
-    split_ts = max(all_max_ts) - pd.Timedelta(days=20)
-
-    for pair, (df, cores) in pair_cache.items():
-        opens = df["open"].to_numpy()
-        closes = df["close"].to_numpy()
-        valid_len = len(df) - EXPIRY_CANDLES
-        if valid_len <= 1:
+        df_1m = yf.download(pair, period="7d", interval="1m", progress=False, auto_adjust=False)
+        if df_1m.empty or len(df_1m) < 300:
+            df_1m = yf.download(pair, period="5d", interval="1m", progress=False, auto_adjust=False)
+        if df_1m.empty or len(df_1m) < 300:
+            logger.warning(f"تخطي {pair}: بيانات الدقيقة غير كافية")
             continue
 
-        entry_ts_idx = df.index[1 : valid_len + 1]
-        gaza_hours = np.asarray(entry_ts_idx.tz_convert("Asia/Gaza").hour)
-        is_calm_arr = np.isin(gaza_hours, list(CALM_HOURS))
-        is_train_arr = np.asarray(entry_ts_idx < split_ts)
+        if isinstance(df_1m.columns, pd.MultiIndex):
+            df_1m.columns = df_1m.columns.get_level_values(0)
+        df_1m.columns = [c.lower() for c in df_1m.columns]
+        df_1m = df_1m[["open", "high", "low", "close"]].dropna()
+        if df_1m.index.tz is None:
+            df_1m.index = df_1m.index.tz_localize("UTC")
 
-        op = opens[1 : valid_len + 1]
-        cl = closes[EXPIRY_CANDLES : valid_len + EXPIRY_CANDLES]
+        # بناء الفريمات الأكبر بدقة من بيانات الدقيقة (3m, 5m, 15m)
+        agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
+        df_3m = df_1m.resample("3min").agg(agg).dropna()
+        df_5m = df_1m.resample("5min").agg(agg).dropna()
+        df_15m = df_1m.resample("15min").agg(agg).dropna()
 
-        for core_name, sig_arr in cores.items():
-            s = sig_arr[:valid_len]
-            diff = np.where(s == 1, cl - op, np.where(s == -1, op - cl, 0.0))
-
-            for t_lbl, only_calm in time_modes:
-                strat_name = f"{core_name}|{t_lbl}|5m"
-                if strat_name not in stats:
-                    stats[strat_name] = {"tr_w": 0, "tr_l": 0, "te_w": 0, "te_l": 0, "ties": 0}
-
-                active_m = (s != 0) & (is_calm_arr if only_calm else True)
-                if not np.any(active_m):
-                    continue
-
-                wins_m = active_m & (diff > 0)
-                loss_m = active_m & (diff < 0)
-                ties_m = active_m & (diff == 0)
-
-                st = stats[strat_name]
-                st["tr_w"] += int(np.sum(wins_m & is_train_arr))
-                st["tr_l"] += int(np.sum(loss_m & is_train_arr))
-                st["te_w"] += int(np.sum(wins_m & (~is_train_arr)))
-                st["te_l"] += int(np.sum(loss_m & (~is_train_arr)))
-                st["ties"] += int(np.sum(ties_m))
-
-    ranking = []
-    for name, st in stats.items():
-        w = st["tr_w"] + st["te_w"]
-        l = st["tr_l"] + st["te_l"]
-        decided = w + l
-        total_n = decided + st["ties"]
-        if decided < 60:
-            continue
-
-        wr = (w / decided) * 100.0
-        tr_dec = st["tr_w"] + st["tr_l"]
-        te_dec = st["te_w"] + st["te_l"]
-        tr_wr = (st["tr_w"] / tr_dec * 100.0) if tr_dec > 0 else 0.0
-        te_wr = (st["te_w"] / te_dec * 100.0) if te_dec > 0 else 0.0
-        pnl = w * (STAKE * PAYOUT) - l * STAKE
-        stable = (tr_wr > breakeven) and (te_wr > breakeven)
-
-        ranking.append({
-            "name": name,
-            "trades": total_n,
-            "daily": round(total_n / 43.0, 1),
-            "wr": round(wr, 2),
-            "train_wr": round(tr_wr, 2),
-            "test_wr": round(te_wr, 2),
-            "pnl": round(pnl, 1),
-            "stable": stable,
-            "verdict": "ثابتة ✅" if stable else ("متذبذبة ⚠️" if wr > breakeven else "خاسرة ❌"),
-        })
-
-    ranking.sort(key=lambda x: (x["stable"], x["wr"]), reverse=True)
-
-    print("\n" + "=" * 116)
-    print(f"أفضل 20 استراتيجية من أصل {len(stats)} استراتيجية (فريم 5m -> انتهاء 5m) | 28 زوجاً | نقطة التعادل: {breakeven:.2f}%")
-    print("=" * 116)
-    print(
-        f"{'الاستراتيجية':<30} | {'صفقات':>6} | {'يومياً':>6} | {'إجمالي WR':>9} | "
-        f"{'أول 40 يوم':>10} | {'آخر 20 يوم':>10} | {'الربح $':>9} | الثبات"
-    )
-    print("-" * 116)
-    for r in ranking[:20]:
-        print(
-            f"{r['name']:<30} | {r['trades']:>6} | {r['daily']:>6.1f} | {r['wr']:>8.2f}% | "
-            f"{r['train_wr']:>9.2f}% | {r['test_wr']:>9.2f}% | {r['pnl']:>+8.1f}$ | {r['verdict']}"
+        obs_no_fvg = (
+            detect_htf_order_blocks(df_15m, "15m", require_fvg=False)
+            + detect_htf_order_blocks(df_5m, "5m", require_fvg=False)
+            + detect_htf_order_blocks(df_3m, "3m", require_fvg=False)
         )
-    print("=" * 116)
+        obs_with_fvg = (
+            detect_htf_order_blocks(df_15m, "15m", require_fvg=True)
+            + detect_htf_order_blocks(df_5m, "5m", require_fvg=True)
+            + detect_htf_order_blocks(df_3m, "3m", require_fvg=True)
+        )
+        obs_15m_only = detect_htf_order_blocks(df_15m, "15m", require_fvg=False)
+
+        pair_data[pair] = {
+            "df_1m": df_1m,
+            "obs_no_fvg": obs_no_fvg,
+            "obs_with_fvg": obs_with_fvg,
+            "obs_15m_only": obs_15m_only,
+        }
+        logger.info(
+            f"تم تجهيز {pair:<10} | 1m={len(df_1m)} شمعة | OBs(15/5/3m)={len(obs_no_fvg)} | OBs(FVG)={len(obs_with_fvg)}"
+        )
+
+    # اختبار 8 سيناريوهات مقارنة للإعداد الأصلي والتعديلات
+    scenarios = [
+        ("1. الأصلي (60pt=6pip | 1:1 BE | 0.5p)", "obs_no_fvg", 60.0, True, 0.5),
+        ("2. الأصلي بدون سبريد (خام 0.0p)",     "obs_no_fvg", 60.0, True, 0.0),
+        ("3. الأصلي + شرط FVG للأوردر بلوك",   "obs_with_fvg", 60.0, True, 0.5),
+        ("4. فريم 15m فقط + 60pt + 1:1 BE",     "obs_15m_only", 60.0, True, 0.5),
+        ("5. توسيع الوقف إلى 100pt (10 pip)",   "obs_no_fvg", 100.0, True, 0.5),
+        ("6. توسيع الوقف إلى 150pt (15 pip)",   "obs_no_fvg", 150.0, True, 0.5),
+        ("7. بدون تأمين 1:1 (هدف 1:2 مباشر)",   "obs_no_fvg", 60.0, False, 0.5),
+        ("8. FVG + وقف 100pt + تأمين 1:1",      "obs_with_fvg", 100.0, True, 0.5),
+    ]
+
+    results = []
+    all_raw_trades_base = []
+
+    for label, ob_key, max_pts, use_be, spr in scenarios:
+        scen_trades = []
+        for pair, pdata in pair_data.items():
+            pip_size = 0.01 if "JPY" in pair else 0.0001
+            tr = simulate_pair_smc(
+                df_1m=pdata["df_1m"],
+                htf_obs=pdata[ob_key],
+                pip_size=pip_size,
+                max_sl_points=max_pts,
+                use_be_at_1r=use_be,
+                spread_pips=spr,
+            )
+            for item in tr:
+                item["pair"] = pair
+            scen_trades.extend(tr)
+
+        if label.startswith("1."):
+            all_raw_trades_base = scen_trades
+        results.append(summarize_trades(scen_trades, label))
+
+    print("\n" + "=" * 136)
+    print("نتائج اختبار استراتيجية SMC (15m/5m/3m OB -> 1m IDM + 1m OB + تأكيد | 1:1 تأمين | 1:2 هدف)")
+    print("=" * 136)
+    print(
+        f"{'السيناريو':<38} | {'صفقات':>5} | {'ربح':>4} | {'تأمين':>5} | {'خسارة':>5} | "
+        f"{'فوز %':>6} | {'عدم خسارة':>9} | {'صافي R':>7} | {'صافي $':>8} | {'PF':>5} | {'تراجع $':>7} | {'متوسط SL':>8}"
+    )
+    print("-" * 136)
+    for r in results:
+        print(
+            f"{r['config']:<38} | {r['trades']:>5} | {r['wins']:>4} | {r['be']:>5} | {r['losses']:>5} | "
+            f"{r['win_rate']:>5.1f}% | {r['non_loss_rate']:>8.1f}% | {r['net_r']:>+6.1f}R | "
+            f"{r['net_usd']:>+7.1f}$ | {r['profit_factor']:>5.2f} | {r['max_dd_usd']:>6.1f}$ | {r['avg_sl_pts']:>6.1f}pt"
+        )
+    print("=" * 136)
+
+    if all_raw_trades_base:
+        print("\n📊 تفصيل صفقات الإعداد الأصلي حسب فريم الأوردر بلوك:")
+        for tf in ("15m", "5m", "3m"):
+            sub = [t for t in all_raw_trades_base if t["htf_tf"] == tf]
+            s = summarize_trades(sub, f"فريم {tf}")
+            print(
+                f"  • {tf:<4}: صفقات={s['trades']:>3} | ربح={s['wins']} | تأمين={s['be']} | خسارة={s['losses']} | "
+                f"فوز={s['win_rate']:.1f}% | صافي={s['net_r']:+.1f}R ({s['net_usd']:+.1f}$)"
+            )
 
     with open("backtest_trend_result.json", "w", encoding="utf-8") as f:
         json.dump(
-            {"total_tested": len(stats), "interval": "5m", "expiry": "5m", "pairs": len(PAIRS), "top20": ranking[:20]},
+            {
+                "strategy": "SMC_HTF_OB_M1_IDM_Confirm",
+                "pairs_tested": len(pair_data),
+                "scenarios": results,
+                "base_trades_sample": [
+                    {**t, "entry_time": str(t["entry_time"]), "exit_time": str(t["exit_time"])}
+                    for t in all_raw_trades_base[:100]
+                ],
+            },
             f,
             ensure_ascii=False,
             indent=2,
         )
-
-    print(f"\n🏆 المتصدرة على 5m -> 5m: {ranking[0]['name'] if ranking else 'NONE'}")
-    print("✅ حُفظ: backtest_trend_result.json")
+    print("\n✅ تم حفظ التقرير الكامل في: backtest_trend_result.json")
 
 
 if __name__ == "__main__":
