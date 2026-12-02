@@ -1,26 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURAUD=X": "2026-12-02T00:45:00+00:00",
-    "AUDCHF=X": "2026-12-02T00:45:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "92e6dc84",
-      "symbol": "EURAUD=X",
-      "type": "PUT",
-      "entry_price": 1.6420400142669678,
-      "entry_time": "2026-12-02T00:30:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "191f5b9e",
-      "symbol": "AUDCHF=X",
-      "type": "CALL",
-      "entry_price": 0.5600500106811523,
-      "entry_time": "2026-12-02T00:30:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -351,6 +331,28 @@
       "exit_time": "2026-12-02T00:20:00+00:00",
       "win": false,
       "pips": 1.0
+    },
+    {
+      "id": "92e6dc84",
+      "symbol": "EURAUD=X",
+      "type": "PUT",
+      "entry_price": 1.6420400142669678,
+      "exit_price": 1.6403299570083618,
+      "entry_time": "2026-12-02T00:30:00+00:00",
+      "exit_time": "2026-12-02T00:45:00+00:00",
+      "win": true,
+      "pips": 17.1
+    },
+    {
+      "id": "191f5b9e",
+      "symbol": "AUDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.5600500106811523,
+      "exit_price": 0.5607600212097168,
+      "entry_time": "2026-12-02T00:30:00+00:00",
+      "exit_time": "2026-12-02T00:45:00+00:00",
+      "win": true,
+      "pips": 7.1
     }
   ],
   "daily_counter_date": "2026-12-02",
