@@ -1,17 +1,6 @@
 {
-  "frozen_pairs": {
-    "GBPJPY=X": "2026-12-02T08:25:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "a6758d86",
-      "symbol": "GBPJPY=X",
-      "type": "PUT",
-      "entry_price": 209.48500061035156,
-      "entry_time": "2026-12-02T08:10:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -419,6 +408,17 @@
       "exit_time": "2026-12-02T08:20:00+00:00",
       "win": null,
       "pips": 0.1
+    },
+    {
+      "id": "a6758d86",
+      "symbol": "GBPJPY=X",
+      "type": "PUT",
+      "entry_price": 209.48500061035156,
+      "exit_price": 209.5590057373047,
+      "entry_time": "2026-12-02T08:10:00+00:00",
+      "exit_time": "2026-12-02T08:25:00+00:00",
+      "win": false,
+      "pips": 7.4
     }
   ],
   "daily_counter_date": "2026-12-02",
