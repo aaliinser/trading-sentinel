@@ -1,17 +1,6 @@
 {
-  "frozen_pairs": {
-    "NZDCAD=X": "2026-12-02T00:20:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "6926e14e",
-      "symbol": "NZDCAD=X",
-      "type": "CALL",
-      "entry_price": 0.7730100154876709,
-      "entry_time": "2026-12-02T00:05:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -331,6 +320,17 @@
       "exit_time": "2026-12-01T22:20:00+00:00",
       "win": true,
       "pips": 0.1
+    },
+    {
+      "id": "6926e14e",
+      "symbol": "NZDCAD=X",
+      "type": "CALL",
+      "entry_price": 0.7730100154876709,
+      "exit_price": 0.7729099988937378,
+      "entry_time": "2026-12-02T00:05:00+00:00",
+      "exit_time": "2026-12-02T00:20:00+00:00",
+      "win": false,
+      "pips": 1.0
     }
   ],
   "daily_counter_date": "2026-12-02",
