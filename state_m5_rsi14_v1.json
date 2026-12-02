@@ -1,6 +1,17 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "NZDCAD=X": "2026-12-02T00:20:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "6926e14e",
+      "symbol": "NZDCAD=X",
+      "type": "CALL",
+      "entry_price": 0.7730100154876709,
+      "entry_time": "2026-12-02T00:05:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -323,7 +334,7 @@
     }
   ],
   "daily_counter_date": "2026-12-02",
-  "daily_signal_count": 3,
+  "daily_signal_count": 4,
   "last_daily_report": "2026-12-01",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
