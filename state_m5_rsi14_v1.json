@@ -1,6 +1,7 @@
 {
   "frozen_pairs": {
-    "GBPJPY=X": "2026-12-02T08:15:00+00:00"
+    "GBPJPY=X": "2026-12-02T08:15:00+00:00",
+    "USDJPY=X": "2026-12-02T08:20:00+00:00"
   },
   "open_trades": [
     {
@@ -9,6 +10,14 @@
       "type": "PUT",
       "entry_price": 209.4600067138672,
       "entry_time": "2026-12-02T08:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "18637b85",
+      "symbol": "USDJPY=X",
+      "type": "PUT",
+      "entry_price": 160.94000244140625,
+      "entry_time": "2026-12-02T08:05:00+00:00",
       "signal_sent": true
     }
   ],
@@ -400,7 +409,7 @@
     }
   ],
   "daily_counter_date": "2026-12-02",
-  "daily_signal_count": 10,
+  "daily_signal_count": 11,
   "last_daily_report": "2026-12-01",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
