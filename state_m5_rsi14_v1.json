@@ -1,17 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURNZD=X": "2026-12-03T22:20:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "86834109",
-      "symbol": "EURNZD=X",
-      "type": "CALL",
-      "entry_price": 2.0028700828552246,
-      "entry_time": "2026-12-03T22:05:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -815,6 +804,17 @@
       "exit_time": "2026-12-03T22:15:00+00:00",
       "win": true,
       "pips": 36.8
+    },
+    {
+      "id": "86834109",
+      "symbol": "EURNZD=X",
+      "type": "CALL",
+      "entry_price": 2.0028700828552246,
+      "exit_price": 2.0032999515533447,
+      "entry_time": "2026-12-03T22:05:00+00:00",
+      "exit_time": "2026-12-03T22:20:00+00:00",
+      "win": true,
+      "pips": 4.3
     }
   ],
   "daily_counter_date": "2026-12-04",
