@@ -1,6 +1,7 @@
 {
   "frozen_pairs": {
-    "GBPUSD=X": "2026-12-03T01:15:00+00:00"
+    "GBPUSD=X": "2026-12-03T01:15:00+00:00",
+    "EURUSD=X": "2026-12-03T01:20:00+00:00"
   },
   "open_trades": [
     {
@@ -9,6 +10,14 @@
       "type": "CALL",
       "entry_price": 1.3003394603729248,
       "entry_time": "2026-12-03T01:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "bfd190b0",
+      "symbol": "EURUSD=X",
+      "type": "CALL",
+      "entry_price": 1.0830715894699097,
+      "entry_time": "2026-12-03T01:05:00+00:00",
       "signal_sent": true
     }
   ],
@@ -620,7 +629,7 @@
     }
   ],
   "daily_counter_date": "2026-12-03",
-  "daily_signal_count": 15,
+  "daily_signal_count": 16,
   "last_daily_report": "2026-12-02",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
