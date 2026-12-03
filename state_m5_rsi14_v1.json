@@ -1,17 +1,6 @@
 {
-  "frozen_pairs": {
-    "AUDCAD=X": "2026-12-03T08:20:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "76ec521f",
-      "symbol": "AUDCAD=X",
-      "type": "PUT",
-      "entry_price": 0.946150004863739,
-      "entry_time": "2026-12-03T08:05:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -683,6 +672,17 @@
       "exit_time": "2026-12-03T07:50:00+00:00",
       "win": true,
       "pips": 0.5
+    },
+    {
+      "id": "76ec521f",
+      "symbol": "AUDCAD=X",
+      "type": "PUT",
+      "entry_price": 0.946150004863739,
+      "exit_price": 0.9461699724197388,
+      "entry_time": "2026-12-03T08:05:00+00:00",
+      "exit_time": "2026-12-03T08:20:00+00:00",
+      "win": false,
+      "pips": 0.2
     }
   ],
   "daily_counter_date": "2026-12-03",
