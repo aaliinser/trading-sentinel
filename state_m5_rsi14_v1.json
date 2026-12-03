@@ -1,6 +1,26 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "USDJPY=X": "2026-12-03T09:00:00+00:00",
+    "GBPJPY=X": "2026-12-03T09:00:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "d38cbfee",
+      "symbol": "USDJPY=X",
+      "type": "CALL",
+      "entry_price": 160.5749969482422,
+      "entry_time": "2026-12-03T08:45:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "9f3bc5d8",
+      "symbol": "GBPJPY=X",
+      "type": "CALL",
+      "entry_price": 208.2259979248047,
+      "entry_time": "2026-12-03T08:45:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -686,7 +706,7 @@
     }
   ],
   "daily_counter_date": "2026-12-03",
-  "daily_signal_count": 21,
+  "daily_signal_count": 23,
   "last_daily_report": "2026-12-02",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
