@@ -1,18 +1,9 @@
 {
   "frozen_pairs": {
-    "EURUSD=X": "2026-12-03T01:20:00+00:00",
     "GBPCAD=X": "2026-12-03T01:25:00+00:00",
     "NZDCAD=X": "2026-12-03T01:25:00+00:00"
   },
   "open_trades": [
-    {
-      "id": "bfd190b0",
-      "symbol": "EURUSD=X",
-      "type": "CALL",
-      "entry_price": 1.0830715894699097,
-      "entry_time": "2026-12-03T01:05:00+00:00",
-      "signal_sent": true
-    },
     {
       "id": "2ee0f9c0",
       "symbol": "GBPCAD=X",
@@ -646,6 +637,17 @@
       "exit_time": "2026-12-03T01:15:00+00:00",
       "win": false,
       "pips": 7.77
+    },
+    {
+      "id": "bfd190b0",
+      "symbol": "EURUSD=X",
+      "type": "CALL",
+      "entry_price": 1.0830715894699097,
+      "exit_price": 1.0831888914108276,
+      "entry_time": "2026-12-03T01:05:00+00:00",
+      "exit_time": "2026-12-03T01:20:00+00:00",
+      "win": true,
+      "pips": 1.17
     }
   ],
   "daily_counter_date": "2026-12-03",
