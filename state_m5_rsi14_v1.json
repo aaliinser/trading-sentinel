@@ -1,6 +1,53 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "GBPCHF=X": "2026-12-03T22:15:00+00:00",
+    "AUDCHF=X": "2026-12-03T22:15:00+00:00",
+    "AUDNZD=X": "2026-12-03T22:15:00+00:00",
+    "CADCHF=X": "2026-12-03T22:15:00+00:00",
+    "NZDCHF=X": "2026-12-03T22:15:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "5d7d6368",
+      "symbol": "GBPCHF=X",
+      "type": "CALL",
+      "entry_price": 1.1030499935150146,
+      "entry_time": "2026-12-03T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "691375ad",
+      "symbol": "AUDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.5623900294303894,
+      "entry_time": "2026-12-03T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "0d9689f7",
+      "symbol": "AUDNZD=X",
+      "type": "CALL",
+      "entry_price": 1.2253600358963013,
+      "entry_time": "2026-12-03T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "580aae05",
+      "symbol": "CADCHF=X",
+      "type": "CALL",
+      "entry_price": 0.595329999923706,
+      "entry_time": "2026-12-03T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "2c5d9004",
+      "symbol": "NZDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.455269992351532,
+      "entry_time": "2026-12-03T22:00:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -751,8 +798,8 @@
       "pips": 3.6
     }
   ],
-  "daily_counter_date": "2026-12-03",
-  "daily_signal_count": 27,
+  "daily_counter_date": "2026-12-04",
+  "daily_signal_count": 5,
   "last_daily_report": "2026-12-03",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
