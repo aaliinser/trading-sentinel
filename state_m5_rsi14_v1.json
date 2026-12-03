@@ -1,26 +1,6 @@
 {
-  "frozen_pairs": {
-    "GBPCAD=X": "2026-12-03T01:25:00+00:00",
-    "NZDCAD=X": "2026-12-03T01:25:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "2ee0f9c0",
-      "symbol": "GBPCAD=X",
-      "type": "CALL",
-      "entry_price": 1.850219964981079,
-      "entry_time": "2026-12-03T01:10:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "c4213204",
-      "symbol": "NZDCAD=X",
-      "type": "CALL",
-      "entry_price": 0.7710700035095215,
-      "entry_time": "2026-12-03T01:10:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -648,6 +628,28 @@
       "exit_time": "2026-12-03T01:20:00+00:00",
       "win": true,
       "pips": 1.17
+    },
+    {
+      "id": "2ee0f9c0",
+      "symbol": "GBPCAD=X",
+      "type": "CALL",
+      "entry_price": 1.850219964981079,
+      "exit_price": 1.85030996799469,
+      "entry_time": "2026-12-03T01:10:00+00:00",
+      "exit_time": "2026-12-03T01:25:00+00:00",
+      "win": true,
+      "pips": 0.9
+    },
+    {
+      "id": "c4213204",
+      "symbol": "NZDCAD=X",
+      "type": "CALL",
+      "entry_price": 0.7710700035095215,
+      "exit_price": 0.7711300253868103,
+      "entry_time": "2026-12-03T01:10:00+00:00",
+      "exit_time": "2026-12-03T01:25:00+00:00",
+      "win": true,
+      "pips": 0.6
     }
   ],
   "daily_counter_date": "2026-12-03",
