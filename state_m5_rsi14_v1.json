@@ -1,6 +1,71 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "GBPAUD=X": "2026-12-03T00:20:00+00:00",
+    "GBPCHF=X": "2026-12-03T00:20:00+00:00",
+    "AUDCAD=X": "2026-12-03T00:20:00+00:00",
+    "AUDCHF=X": "2026-12-03T00:20:00+00:00",
+    "USDJPY=X": "2026-12-03T00:20:00+00:00",
+    "GBPJPY=X": "2026-12-03T00:20:00+00:00",
+    "AUDJPY=X": "2026-12-03T00:20:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "70ea6386",
+      "symbol": "GBPAUD=X",
+      "type": "PUT",
+      "entry_price": 1.9613499641418457,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "5411d2de",
+      "symbol": "GBPCHF=X",
+      "type": "CALL",
+      "entry_price": 1.1041100025177002,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "79a71dbf",
+      "symbol": "AUDCAD=X",
+      "type": "CALL",
+      "entry_price": 0.9442300200462341,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "e3a63b58",
+      "symbol": "AUDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.5629400014877319,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "ed2abfeb",
+      "symbol": "USDJPY=X",
+      "type": "CALL",
+      "entry_price": 160.6479949951172,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "f5e275de",
+      "symbol": "GBPJPY=X",
+      "type": "CALL",
+      "entry_price": 209.06399536132812,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "1b5ced9f",
+      "symbol": "AUDJPY=X",
+      "type": "CALL",
+      "entry_price": 106.58300018310547,
+      "entry_time": "2026-12-03T00:05:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -532,7 +597,7 @@
     }
   ],
   "daily_counter_date": "2026-12-03",
-  "daily_signal_count": 7,
+  "daily_signal_count": 14,
   "last_daily_report": "2026-12-02",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
