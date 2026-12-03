@@ -4,7 +4,8 @@
     "AUDCHF=X": "2026-12-03T22:15:00+00:00",
     "AUDNZD=X": "2026-12-03T22:15:00+00:00",
     "CADCHF=X": "2026-12-03T22:15:00+00:00",
-    "NZDCHF=X": "2026-12-03T22:15:00+00:00"
+    "NZDCHF=X": "2026-12-03T22:15:00+00:00",
+    "EURNZD=X": "2026-12-03T22:20:00+00:00"
   },
   "open_trades": [
     {
@@ -45,6 +46,14 @@
       "type": "CALL",
       "entry_price": 0.455269992351532,
       "entry_time": "2026-12-03T22:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "86834109",
+      "symbol": "EURNZD=X",
+      "type": "CALL",
+      "entry_price": 2.0028700828552246,
+      "entry_time": "2026-12-03T22:05:00+00:00",
       "signal_sent": true
     }
   ],
@@ -799,7 +808,7 @@
     }
   ],
   "daily_counter_date": "2026-12-04",
-  "daily_signal_count": 5,
+  "daily_signal_count": 6,
   "last_daily_report": "2026-12-03",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
