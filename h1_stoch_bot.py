@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-M5 RSI14 Sniper Bot - v1.8 (5m Expiry | Production Hardened Edition | Night Ban 22:00-10:00 + Reports @ 22:05)
+M5 RSI14 Sniper Bot - v1.9 (5m Expiry | Production Hardened Edition | Night Ban 22:00-10:00 + Reports @ 22:05)
 يعمل داخل نفس الملف h1_stoch_bot.py باستراتيجية الـ 5 دقائق المعتمدة:
 BB(20, 2.0) + Wilder RSI(14) <25/>75 + Wilder ADX(14) <25 | 28 زوجاً | انتهاء 5 دقائق (شمعة واحدة).
 - ساعات العمل: من 10:00 صباحاً حتى 22:00 ليلاً (توقيت غزة/الخليل).
@@ -66,6 +66,7 @@ MAX_SIGNAL_AGE_MINUTES = 3         # تجاهل الشموع القديمة ال
 MAX_FUTURE_EXIT_GAP_MINUTES = 2    # أقصى تسامح زمني في طابع شمعة الإغلاق (< 5 دقائق منعاً لحسم صفقة 5م بشمعة 10م)
 EXIT_RESOLUTION_TIMEOUT_MINS = 30  # مهلة انتظار نشر شمعة الإغلاق من المصدر قبل إلغاء الصفقة
 STALE_TRADE_DROP_HOURS = 48        # إسقاط أي صفقة يتيمة تعذر جلب بياناتها لأكثر من 48 ساعة
+LEGACY_TRADE_DURATION_MINUTES = 10  # صفقات محفوظة قبل v1.8 بدون حقل duration_minutes كانت 10 دقائق
 OHLC_FLOAT_REL_TOL = 1e-5          # تسامح تقريب float32 من Yahoo Finance قبل إسقاط الشمعة
 
 BB_PERIOD = 20
@@ -212,6 +213,8 @@ def _safe_int(val, default: int = 0, min_val: int = 0) -> int:
 
 def _trade_duration_mins(trade: dict) -> int:
     """إرجاع مدة الصفقة المحفوظة (أو الافتراضية 5 دقائق) بأمان ضد القيم التالفة أو inf/NaN."""
+    if "duration_minutes" not in trade:
+        return LEGACY_TRADE_DURATION_MINUTES
     raw = trade.get("duration_minutes")
     d = _safe_int(raw, default=TRADE_DURATION_MINUTES, min_val=0)
     return d if d > 0 else TRADE_DURATION_MINUTES
