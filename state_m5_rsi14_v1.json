@@ -1,6 +1,44 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "EURUSD=X": "2026-12-04T13:45:00+00:00",
+    "USDCHF=X": "2026-12-04T13:45:00+00:00",
+    "USDJPY=X": "2026-12-04T13:45:00+00:00",
+    "CADJPY=X": "2026-12-04T13:45:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "bc503873",
+      "symbol": "EURUSD=X",
+      "type": "PUT",
+      "entry_price": 1.0855406522750854,
+      "entry_time": "2026-12-04T13:30:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "c01d91a4",
+      "symbol": "USDCHF=X",
+      "type": "CALL",
+      "entry_price": 0.84934002161026,
+      "entry_time": "2026-12-04T13:30:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "81b107c6",
+      "symbol": "USDJPY=X",
+      "type": "CALL",
+      "entry_price": 160.51699829101562,
+      "entry_time": "2026-12-04T13:30:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "fd3ea6e8",
+      "symbol": "CADJPY=X",
+      "type": "PUT",
+      "entry_price": 113.13700103759766,
+      "entry_time": "2026-12-04T13:30:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -840,7 +878,7 @@
     }
   ],
   "daily_counter_date": "2026-12-04",
-  "daily_signal_count": 8,
+  "daily_signal_count": 12,
   "last_daily_report": "2026-12-03",
   "last_weekly_report": "2026-W48",
   "last_monthly_report": "2026-11"
