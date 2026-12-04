@@ -1,17 +1,8 @@
 {
   "frozen_pairs": {
-    "CADJPY=X": "2026-12-04T13:55:00+00:00",
     "EURCAD=X": "2026-12-04T14:00:00+00:00"
   },
   "open_trades": [
-    {
-      "id": "03cffbf6",
-      "symbol": "CADJPY=X",
-      "type": "PUT",
-      "entry_price": 113.16799926757812,
-      "entry_time": "2026-12-04T13:40:00+00:00",
-      "signal_sent": true
-    },
     {
       "id": "73f5910e",
       "symbol": "EURCAD=X",
@@ -901,6 +892,17 @@
       "exit_time": "2026-12-04T13:45:00+00:00",
       "win": false,
       "pips": 3.1
+    },
+    {
+      "id": "03cffbf6",
+      "symbol": "CADJPY=X",
+      "type": "PUT",
+      "entry_price": 113.16799926757812,
+      "exit_price": 113.12799835205078,
+      "entry_time": "2026-12-04T13:40:00+00:00",
+      "exit_time": "2026-12-04T13:55:00+00:00",
+      "win": true,
+      "pips": 4.0
     }
   ],
   "daily_counter_date": "2026-12-04",
