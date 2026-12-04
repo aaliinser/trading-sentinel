@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-M5 RSI14 Sniper Bot - v1.4 (Final Audited Zero-Bug Edition | Night Ban 22:00-10:00 + Reports @ 22:05)
+M5 RSI14 Sniper Bot - v1.8 (5m Expiry | Production Hardened Edition | Night Ban 22:00-10:00 + Reports @ 22:05)
 يعمل داخل نفس الملف h1_stoch_bot.py باستراتيجية الـ 5 دقائق المعتمدة:
-BB(20, 2.0) + Wilder RSI(14) <25/>75 + Wilder ADX(14) <25 | 28 زوجاً | انتهاء 10 دقائق.
+BB(20, 2.0) + Wilder RSI(14) <25/>75 + Wilder ADX(14) <25 | 28 زوجاً | انتهاء 5 دقائق (شمعة واحدة).
 - ساعات العمل: من 10:00 صباحاً حتى 22:00 ليلاً (توقيت غزة/الخليل).
 - الحظر الليلي: من 22:00 ليلاً حتى 10:00 صباحاً (لا إشارات جديدة، مع استمرار حسم الصفقات المفتوحة).
 - التقارير (اليومي / الأسبوعي / الشهري): تُرسل بعد الساعة 22:05 ليلاً بتوقيت غزة/الخليل.
@@ -15,6 +15,7 @@ import time
 import json
 import logging
 import uuid
+import shutil
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -33,7 +34,7 @@ except ImportError:
     sys.exit(1)
 
 # ═══════════════════════════════════════════════
-# 1. الإعدادات العامة (استراتيجية الـ 5 دقائق + الحظر الليلي)
+# 1. الإعدادات العامة (استراتيجية الـ 5 دقائق — انتهاء 5 دقائق + الحظر الليلي)
 # ═══════════════════════════════════════════════
 BOT_NAME = "M5_RSI14_Sniper_V1"
 STATE_FILE = "state_m5_rsi14_v1.json"
@@ -59,15 +60,18 @@ TRADING_SYMBOLS = [
 CANDLE_INTERVAL = "5m"
 CANDLE_PERIOD = "5d"
 CANDLE_DURATION_MINUTES = 5
-TRADE_DURATION_MINUTES = 10        # مدة الصفقة: 10 دقائق (شمعتين)
-FREEZE_DURATION_MINUTES = 0        # تجميد فقط طوال مدة الصفقة (10 دقائق)
-MAX_SIGNAL_AGE_MINUTES = 8         # تجاهل الشموع القديمة التي أغلقت قبل أكثر من 8 دقائق
-MAX_FUTURE_EXIT_GAP_MINUTES = 15   # أقصى فجوة مسموحة لالتقاط شمعة الإغلاق البديلة قبل المهلة
-EXIT_RESOLUTION_TIMEOUT_MINS = 30  # مهلة انتظار نشر شمعة الإغلاق من المصدر
+TRADE_DURATION_MINUTES = 5         # مدة الصفقة: 5 دقائق (شمعة واحدة)
+FREEZE_DURATION_MINUTES = 0        # تجميد فقط طوال مدة الصفقة (5 دقائق)
+MAX_SIGNAL_AGE_MINUTES = 3         # تجاهل الشموع القديمة التي أغلقت قبل أكثر من 3 دقائق (مناسب لانتهاء 5م)
+MAX_FUTURE_EXIT_GAP_MINUTES = 2    # أقصى تسامح زمني في طابع شمعة الإغلاق (< 5 دقائق منعاً لحسم صفقة 5م بشمعة 10م)
+EXIT_RESOLUTION_TIMEOUT_MINS = 30  # مهلة انتظار نشر شمعة الإغلاق من المصدر قبل إلغاء الصفقة
 STALE_TRADE_DROP_HOURS = 48        # إسقاط أي صفقة يتيمة تعذر جلب بياناتها لأكثر من 48 ساعة
+OHLC_FLOAT_REL_TOL = 1e-5          # تسامح تقريب float32 من Yahoo Finance قبل إسقاط الشمعة
 
 BB_PERIOD = 20
 BB_STD = 2.0
+BB_DDOF = 1                        # 1 = انحراف معياري عينة (pandas الافتراضي، مطابق للباك-تست)
+MIN_BARS = 100                     # أقل عدد شموع لاستقرار Wilder RSI/ADX
 RSI_PERIOD = 14
 RSI_OVERSOLD = 25.0
 RSI_OVERBOUGHT = 75.0
@@ -97,6 +101,37 @@ logging.basicConfig(
 log = logging.getLogger(BOT_NAME)
 
 
+class _SecretMaskFilter(logging.Filter):
+    """يخفي توكن تيليجرام من كل سجلات logging (الرسائل والـ tracebacks) قبل وصولها لأي Handler."""
+    _TOKEN_RE = re.compile(r"bot\d{6,}:[A-Za-z0-9_-]{20,}")
+
+    def _mask(self, text: str) -> str:
+        if TG_TOKEN:
+            text = text.replace(TG_TOKEN, "***")
+        return self._TOKEN_RE.sub("bot***", text)
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            record.msg = self._mask(record.getMessage())
+            record.args = ()
+            if record.exc_info:
+                record.exc_text = self._mask(logging.Formatter().formatException(record.exc_info))
+                record.exc_info = None
+            elif record.exc_text:
+                record.exc_text = self._mask(record.exc_text)
+            if record.stack_info:
+                record.stack_info = self._mask(record.stack_info)
+        except Exception:
+            pass
+        return True
+
+
+_secret_filter = _SecretMaskFilter()
+log.addFilter(_secret_filter)
+for _h in logging.getLogger().handlers:
+    _h.addFilter(_secret_filter)
+
+
 # ═══════════════════════════════════════════════
 # 2. ثوابت وأدوات التوقيت والتنسيق الآمنة (Asia/Hebron)
 # ═══════════════════════════════════════════════
@@ -107,6 +142,10 @@ except Exception:
         HEBRON_TZ = ZoneInfo("Asia/Gaza")
     except Exception:
         HEBRON_TZ = None
+        log.warning(
+            "tzdata missing: using approximate DST fallback (may be wrong by up to weeks). "
+            "Run: pip install tzdata"
+        )
 
 
 def _is_palestine_summer(dt_utc: datetime) -> bool:
@@ -153,7 +192,29 @@ def _to_utc_dt(value) -> Optional[datetime]:
 
 def _clean_zero(val: float) -> float:
     """تجنب طباعة السالب صفر (-0.0) في التقارير والرسائل."""
+    if not np.isfinite(val):
+        return 0.0
     return 0.0 if abs(val) < 1e-9 else float(val)
+
+
+def _safe_int(val, default: int = 0, min_val: int = 0) -> int:
+    """تحويل آمن إلى عدد صحيح مع الحماية من bool و NaN و ±inf (OverflowError)."""
+    if isinstance(val, bool) or val is None:
+        return default
+    try:
+        f = float(val)
+        if not np.isfinite(f):
+            return default
+        return max(min_val, int(f))
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def _trade_duration_mins(trade: dict) -> int:
+    """إرجاع مدة الصفقة المحفوظة (أو الافتراضية 5 دقائق) بأمان ضد القيم التالفة أو inf/NaN."""
+    raw = trade.get("duration_minutes")
+    d = _safe_int(raw, default=TRADE_DURATION_MINUTES, min_val=0)
+    return d if d > 0 else TRADE_DURATION_MINUTES
 
 
 def is_night_ban(local_dt: datetime) -> bool:
@@ -202,7 +263,11 @@ def get_live_price(symbol: str) -> Optional[float]:
             df.columns = [str(c[0]) for c in df.columns]
         if 'Close' not in df.columns:
             return None
-        close_s = pd.to_numeric(df['Close'], errors='coerce').dropna()
+        close_s = (
+            pd.to_numeric(df['Close'], errors='coerce')
+            .replace([np.inf, -np.inf], np.nan)
+            .dropna()
+        )
         if close_s.empty:
             return None
         val = float(close_s.iloc[-1])
@@ -262,6 +327,7 @@ def _send_one(msg: str) -> bool:
     payload = {"chat_id": TG_CHAT, "text": msg, "parse_mode": "Markdown"}
 
     for attempt in range(3):
+        is_last = (attempt == 2)
         try:
             resp = requests.post(url, json=payload, timeout=15)
             if resp.status_code == 200:
@@ -271,7 +337,8 @@ def _send_one(msg: str) -> bool:
                     wait = int(resp.json().get('parameters', {}).get('retry_after', 5))
                 except Exception:
                     wait = 5
-                time.sleep(max(1, min(wait, 30)))
+                if not is_last:
+                    time.sleep(max(1, min(wait, 30)))
             elif resp.status_code == 400:
                 log.warning("TG Markdown parse error, retrying as plain text...")
                 plain_text = msg.replace("*", "").replace("`", "").replace("_", "")
@@ -282,14 +349,16 @@ def _send_one(msg: str) -> bool:
                 log.error(f"TG Plain Retry Failed: {resp_plain.status_code} | {_mask_secret(resp_plain.text)}")
                 break
             elif resp.status_code >= 500:
-                log.warning(f"TG Server Error {resp.status_code} (Attempt {attempt + 1}). Retrying...")
-                time.sleep(2)
+                log.warning(f"TG Server Error {resp.status_code} (Attempt {attempt + 1}).")
+                if not is_last:
+                    time.sleep(2)
             else:
                 log.error(f"TG API Error: {resp.status_code} | {_mask_secret(resp.text)}")
                 break
         except Exception as e:
             log.error(f"TG Send Failed (Attempt {attempt + 1}): {_mask_secret(e)}")
-            time.sleep(2)
+            if not is_last:
+                time.sleep(2)
     return False
 
 
@@ -325,33 +394,39 @@ class StateManager:
             try:
                 with open(self.filepath, 'r', encoding='utf-8') as f:
                     loaded_data = json.load(f)
-                if isinstance(loaded_data, dict):
-                    for key, default_val in self.defaults.items():
-                        if key not in loaded_data:
-                            continue
-                        val = loaded_data[key]
-                        if isinstance(default_val, int) and not isinstance(default_val, bool):
-                            if isinstance(val, bool):
-                                continue
-                            try:
-                                parsed_int = int(float(val))
-                                self.data[key] = max(0, parsed_int)
-                            except (TypeError, ValueError):
-                                pass
-                        elif isinstance(default_val, list) and isinstance(val, list):
-                            self.data[key] = [item for item in val if isinstance(item, dict)]
-                        elif isinstance(val, type(default_val)):
-                            self.data[key] = val
+                if not isinstance(loaded_data, dict):
+                    raise ValueError("state file root is not a JSON object")
+                for key, default_val in self.defaults.items():
+                    if key not in loaded_data:
+                        continue
+                    val = loaded_data[key]
+                    if isinstance(default_val, int) and not isinstance(default_val, bool):
+                        self.data[key] = _safe_int(val, default=default_val, min_val=0)
+                    elif isinstance(default_val, list) and isinstance(val, list):
+                        self.data[key] = [item for item in val if isinstance(item, dict)]
+                    elif isinstance(val, type(default_val)):
+                        self.data[key] = val
                 self.cleanup_expired_freezes()
                 log.info(f"State loaded successfully from {self.filepath}")
             except Exception as e:
-                log.error(f"Failed to load state: {e}. Starting with safe defaults.")
+                log.error(f"Failed to load state: {e}. Backing up the file and starting with safe defaults.")
+                self._backup_corrupt()
                 self.save()
         else:
             log.info("State file does not exist yet. Creating initial state file.")
             self.save()
 
-    def save(self):
+    def _backup_corrupt(self):
+        try:
+            bak = self.filepath.with_name(
+                f"{self.filepath.name}.corrupt-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}"
+            )
+            shutil.copy2(str(self.filepath), str(bak))
+            log.error(f"Corrupt state file preserved at {bak}")
+        except Exception as e:
+            log.error(f"Could not back up corrupt state: {e}")
+
+    def save(self) -> bool:
         tmp = self.filepath.with_suffix('.tmp')
         try:
             self.filepath.parent.mkdir(parents=True, exist_ok=True)
@@ -360,6 +435,7 @@ class StateManager:
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(str(tmp), str(self.filepath))
+            return True
         except Exception as e:
             log.critical(f"STATE SAVE CRITICAL FAILURE: {e}")
             try:
@@ -367,6 +443,7 @@ class StateManager:
                     tmp.unlink()
             except Exception:
                 pass
+            return False
 
     def cleanup_expired_freezes(self):
         try:
@@ -395,11 +472,8 @@ class StateManager:
         today_str = get_palestine_now_safe().strftime("%Y-%m-%d")
         if self.data.get("daily_counter_date") != today_str:
             return 1
-        try:
-            current_count = int(float(self.data.get("daily_signal_count", 0)))
-        except (TypeError, ValueError):
-            current_count = 0
-        return max(0, current_count) + 1
+        current_count = _safe_int(self.data.get("daily_signal_count", 0), default=0, min_val=0)
+        return current_count + 1
 
     def is_frozen(self, symbol: str) -> bool:
         if symbol not in self.data["frozen_pairs"]:
@@ -447,31 +521,31 @@ class StateManager:
             release_time = now_utc + timedelta(minutes=TRADE_DURATION_MINUTES)
         self.data["frozen_pairs"][symbol] = release_time.isoformat()
 
-    def record_sent_signal(self, symbol: str, base_time: datetime, trade: dict, sig_num: int):
+    def record_sent_signal(self, symbol: str, base_time: datetime, trade: dict, sig_num: int) -> bool:
         """حفظ ذري واحد بعد نجاح إرسال الإشارة (العداد + التجميد + الصفقة المفتوحة)."""
         today_str = get_palestine_now_safe().strftime("%Y-%m-%d")
         self.data["daily_counter_date"] = today_str
         self.data["daily_signal_count"] = max(1, int(sig_num))
         self.freeze_pair(symbol, base_time=base_time)
         self.data["open_trades"].append(trade)
-        self.save()
+        return self.save()
 
-    def complete_trade_atomic(self, tid: str, result: dict):
+    def complete_trade_atomic(self, tid: str, result: dict) -> bool:
         """إزالة الصفقة من open_trades وأرشفتها في trade_history بحفظ ذري واحد."""
         self.data["open_trades"] = [t for t in self.data["open_trades"] if t.get("id") != tid]
         if not self.is_archived_id(tid):
             self.data["trade_history"].append(result)
             if len(self.data["trade_history"]) > HISTORY_CAP:
                 self.data["trade_history"] = self.data["trade_history"][-HISTORY_CAP:]
-        self.save()
+        return self.save()
 
-    def remove_open_trade(self, tid: str):
+    def remove_open_trade(self, tid: str) -> bool:
         self.data["open_trades"] = [t for t in self.data["open_trades"] if t.get('id') != tid]
-        self.save()
+        return self.save()
 
 
 # ═══════════════════════════════════════════════
-# 4. محرك البيانات والاستراتيجية (M5 RSI14_25 | 10m)
+# 4. محرك البيانات والاستراتيجية (M5 RSI14_25 | 5m)
 # ═══════════════════════════════════════════════
 
 def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
@@ -479,7 +553,7 @@ def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
     حساب مؤشرات BB(20, 2.0) و Wilder RSI(14) و Wilder ADX(14) بدقة مطابقة
     تماماً لمعادلات الباك-تست بدون تلويث فترة الإحماء وبدون قسمة على صفر.
     """
-    if df is None or len(df) < 35:
+    if df is None or len(df) < MIN_BARS:
         return None
 
     df = df.copy()
@@ -489,7 +563,7 @@ def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
 
     # 1. Bollinger Bands (20, 2.0)
     sma20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).mean()
-    std20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).std()
+    std20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).std(ddof=BB_DDOF)
     df['BB_UPPER'] = sma20 + (BB_STD * std20)
     df['BB_LOWER'] = sma20 - (BB_STD * std20)
 
@@ -538,16 +612,20 @@ def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
 
 
 def get_raw_candles(symbol: str, interval: str = CANDLE_INTERVAL, period: str = CANDLE_PERIOD) -> Optional[pd.DataFrame]:
-    """جلب شموع OHLC المغلقة والموجبة فقط دون إسقاط صفوف بسبب أعمدة غير مستخدمة."""
+    """
+    جلب شموع OHLC المغلقة والموجبة فقط، مع رفض الشموع الفاسدة فعلياً
+    وتصحيح فروق تقريب float32 الطفيفة (<= 1e-5 نسبياً) دون إسقاط شمعة صالحة.
+    """
     df = None
-    for _ in range(3):
+    for attempt in range(3):
         try:
             ticker = yf.Ticker(symbol)
             df = ticker.history(period=period, interval=interval, auto_adjust=False, actions=False)
             if df is not None and not df.empty:
                 break
-            time.sleep(2)
         except Exception:
+            pass
+        if attempt < 2:
             time.sleep(2)
 
     if df is None or df.empty:
@@ -566,10 +644,24 @@ def get_raw_candles(symbol: str, interval: str = CANDLE_INTERVAL, period: str = 
         df.index = pd.to_datetime(df.index, utc=True)
         df = df.replace([np.inf, -np.inf], np.nan)
         df = df[~df.index.duplicated(keep='last')].sort_index().dropna()
+
+        body_max = df[['Open', 'Close']].max(axis=1)
+        body_min = df[['Open', 'Close']].min(axis=1)
+        tol = body_max * OHLC_FLOAT_REL_TOL
+
         df = df[
             (df['Open'] > 0) & (df['High'] > 0) & (df['Low'] > 0) & (df['Close'] > 0)
             & (df['High'] >= df['Low'])
-        ]
+            & (df['High'] + tol >= body_max)
+            & (df['Low'] - tol <= body_min)
+        ].copy()
+
+        if df.empty:
+            return None
+
+        # ضمان اتساق High/Low الرياضي بعد قبول فروق تقريب float32 الطفيفة
+        df['High'] = np.maximum(df['High'], df[['Open', 'Close']].max(axis=1))
+        df['Low'] = np.minimum(df['Low'], df[['Open', 'Close']].min(axis=1))
 
         # استبعاد الشمعة الحالية غير المغلقة على فريم 5 دقائق
         now_utc = pd.Timestamp.now(tz="UTC")
@@ -601,7 +693,7 @@ def analyze_market_smart(symbol: str) -> Optional[dict]:
     curr = df.iloc[-1]
     candle_time = df.index[-1].to_pydatetime()
 
-    # التحقق من حداثة الشمعة (أغلقت خلال آخر 8 دقائق ولم تتجاوز الوقت الحالي)
+    # التحقق من حداثة الشمعة (أغلقت خلال آخر MAX_SIGNAL_AGE_MINUTES دقائق ولم تتجاوز الوقت الحالي)
     now_utc = datetime.now(timezone.utc)
     candle_close_time = candle_time + timedelta(minutes=CANDLE_DURATION_MINUTES)
     age = now_utc - candle_close_time
@@ -647,7 +739,7 @@ def analyze_market_smart(symbol: str) -> Optional[dict]:
 
 
 # ═══════════════════════════════════════════════
-# 5. نظام الحسم التلقائي الذري (انتهاء 10 دقائق = شمعتين 5m)
+# 5. نظام الحسم التلقائي الذري (انتهاء 5 دقائق = شمعة واحدة 5m)
 # ═══════════════════════════════════════════════
 
 def resolve_pending_trades(sm: StateManager):
@@ -690,8 +782,9 @@ def resolve_pending_trades(sm: StateManager):
                 sm.remove_open_trade(trade_id)
                 continue
 
+            trade_dur = _trade_duration_mins(trade)
             actual_entry_close_time = entry_dt_raw + timedelta(minutes=CANDLE_DURATION_MINUTES)
-            expected_exit_close_time = actual_entry_close_time + timedelta(minutes=TRADE_DURATION_MINUTES)
+            expected_exit_close_time = actual_entry_close_time + timedelta(minutes=trade_dur)
             check_ready_time = expected_exit_close_time + timedelta(seconds=30)
 
             if now_utc < check_ready_time:
@@ -700,7 +793,7 @@ def resolve_pending_trades(sm: StateManager):
                 continue
 
             log.info(
-                f"Resolving {sym} ({trade_id}) | Target Exit Close: "
+                f"Resolving {sym} ({trade_id}) | Duration: {trade_dur}m | Target Exit Close: "
                 f"{expected_exit_close_time.strftime('%Y-%m-%d %H:%M')} UTC"
             )
 
@@ -724,14 +817,14 @@ def resolve_pending_trades(sm: StateManager):
             if not matching_candles.empty:
                 exit_px = float(matching_candles.iloc[0]['Close'])
             else:
-                # السماح بشمعة بديلة فقط خلال نافذة 15 دقيقة بعد الإغلاق المستهدف
+                # تسامح طفيف (<= 2 دقيقة) لتذبذب الطابع الزمني فقط — لا يُقبل أبداً حسم صفقة 5م بشمعة 10م (+5م)
                 near_future = df_exit_full[
                     (df_exit_full.index >= target_candle_start) &
                     (df_exit_full.index <= target_candle_start + timedelta(minutes=MAX_FUTURE_EXIT_GAP_MINUTES))
                 ]
                 if not near_future.empty:
                     exit_px = float(near_future.iloc[0]['Close'])
-                    log.info(f"Used nearest available candle >= {target_candle_start} for {sym}.")
+                    log.info(f"Used timestamp-tolerant exit candle >= {target_candle_start} for {sym}.")
                 else:
                     if now_utc < expected_exit_close_time + timedelta(minutes=EXIT_RESOLUTION_TIMEOUT_MINS):
                         log.warning(
@@ -739,28 +832,19 @@ def resolve_pending_trades(sm: StateManager):
                             f"Waiting for next pulse..."
                         )
                         continue
-                    # بعد انتهاء مهلة 30 دقيقة: نختار أقرب شمعة تالية لوقت الإغلاق أولاً، وإلا آخر شمعة بعد الدخول
-                    post_target = df_exit_full[df_exit_full.index >= pd.Timestamp(target_candle_start)]
-                    if not post_target.empty:
-                        exit_px = float(post_target.iloc[0]['Close'])
-                        log.warning(f"Timeout on {sym}; using earliest available post-expiry close.")
-                    else:
-                        latest_after_entry = df_exit_full[df_exit_full.index > pd.Timestamp(entry_dt_raw)]
-                        if latest_after_entry.empty:
-                            if now_utc > expected_exit_close_time + timedelta(hours=STALE_TRADE_DROP_HOURS):
-                                log.error(f"Dropping stale trade {sym} ({trade_id}): feed frozen >{STALE_TRADE_DROP_HOURS}h.")
-                                sm.remove_open_trade(trade_id)
-                            else:
-                                log.warning(f"Data feed still stale for {sym} (no bar after entry). Retrying next cycle.")
-                            continue
-                        exit_px = float(latest_after_entry.iloc[-1]['Close'])
-                        log.warning(f"Timeout on {sym}; using latest available post-entry close.")
+                    # بعد انتهاء المهلة: الصفقة تُلغى (تعادل/لاغي) بدل حسمها بسعر شمعة لاحقة خاطئة
+                    exit_px = None
+                    log.warning(f"Timeout on {sym} ({trade_id}): no exact exit candle available. Marking as void.")
 
             pip_mult = 100.0 if "JPY" in str(sym).upper() else 10000.0
-            diff = exit_px - entry_px
+            void_no_exit = exit_px is None
+            diff = 0.0 if void_no_exit else exit_px - entry_px
             pips_abs = abs(diff) * pip_mult
 
-            if pips_abs < 0.1:
+            if void_no_exit:
+                emoji, is_win, status_text = "⚪ تعادل/لاغي", None, "_(لاغية: تعذر الحصول على شمعة الإغلاق)_"
+                pips_display_str = "0.0"
+            elif pips_abs < 0.1:
                 emoji, is_win, status_text = "⚪ تعادل/لاغي", None, "_(Market Flat)_"
                 pips_display_str = "0.0"
             else:
@@ -777,9 +861,9 @@ def resolve_pending_trades(sm: StateManager):
                 f"{emoji} *| نتيجة استراتيجية الـ 5 دقائق:* `{format_pair(sym)}`\n\n"
                 f"📈 *الاتجاه:* `{dr}`\n"
                 f"⏰ *وقت الدخول:* `{actual_entry_close_time.strftime('%H:%M')} UTC` (`{entry_gaza_str}` غزة)\n"
-                f"🏁 *وقت الإغلاق (10م):* `{expected_exit_close_time.strftime('%H:%M')} UTC` (`{exit_gaza_str}` غزة)\n"
+                f"🏁 *وقت الإغلاق ({trade_dur}م):* `{expected_exit_close_time.strftime('%H:%M')} UTC` (`{exit_gaza_str}` غزة)\n"
                 f"💰 *سعر الدخول:* `{format_price(entry_px, sym)}`\n"
-                f"💸 *سعر الإغلاق:* `{format_price(exit_px, sym)}`\n"
+                f"💸 *سعر الإغلاق:* `{'غير متاح' if exit_px is None else format_price(exit_px, sym)}`\n"
                 f"📊 *الفارق:* `{pips_display_str} نقطة (Pips)` {status_text}"
             )
 
@@ -788,10 +872,11 @@ def resolve_pending_trades(sm: StateManager):
                 log.error(f"Telegram failed to send resolution for {sym} ({trade_id}). Will retry next cycle.")
                 continue
 
-            sm.complete_trade_atomic(trade_id, {
+            saved_ok = sm.complete_trade_atomic(trade_id, {
                 "id": trade_id,
                 "symbol": sym,
                 "type": dr,
+                "duration_minutes": trade_dur,
                 "entry_price": entry_px,
                 "exit_price": exit_px,
                 "entry_time": trade['entry_time'],
@@ -799,6 +884,8 @@ def resolve_pending_trades(sm: StateManager):
                 "win": is_win,
                 "pips": round(float(pips_abs), 2)
             })
+            if not saved_ok:
+                log.error(f"State save failed after archiving trade {sym} ({trade_id}).")
             log.info(f"Trade {sym} ({trade_id}) resolved & archived atomically: win={is_win}, pips={pips_display_str}")
 
         except Exception as e:
@@ -843,9 +930,12 @@ def _trade_gaza_dt(t: dict) -> Optional[datetime]:
 
 def _signed_pips(t: dict) -> float:
     try:
-        p = abs(float(t.get('pips', 0.0) or 0.0))
+        p = float(t.get('pips', 0.0) or 0.0)
+        if not np.isfinite(p):
+            return 0.0
+        p = abs(p)
     except (TypeError, ValueError):
-        p = 0.0
+        return 0.0
     w = t.get('win')
     return p if w is True else (-p if w is False else 0.0)
 
@@ -862,7 +952,9 @@ def _stats(trades: list) -> dict:
             "voids": voids, "valid": valid, "wr": wr, "net": net}
 
 
-def _wr_emoji(wr: float) -> str:
+def _wr_emoji(wr: float, valid: int = 1) -> str:
+    if valid <= 0:
+        return "⚪ لا توجد صفقات محسومة"
     return "🟢 ممتاز" if wr >= 60 else ("🟡 جيد" if wr >= 54 else "🔴 يحتاج مراجعة")
 
 
@@ -951,7 +1043,7 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
         "ℹ️ _محاكاة: صفقة واحدة كل يوم — أول إشارة ثم إغلاق المنصة._",
         f"• *عدد الأيام المتداولة:* `{s['total']}` يوم",
         f"• *النتيجة:* ✅ `{s['wins']}` رابحة | ❌ `{s['losses']}` خاسرة | ⚪ `{s['voids']}` تعادل",
-        f"• *نسبة النجاح:* {_wr_emoji(s['wr'])} `{s['wr']:.1f}%`",
+        f"• *نسبة النجاح:* {_wr_emoji(s['wr'], s['valid'])} `{s['wr']:.1f}%`",
         f"• *صافي النقاط:* `{s['net']:+.1f} Pips`",
         f"• *أطول سلسلة ربح:* `{mw}` | *أطول سلسلة خسارة:* `{ml}`",
         f"• *محاكاة رأس المال:* مخاطرة `{RISK_PER_TRADE_USD:.0f}$` وعائد `{PAYOUT_RATE*100:.0f}%` → `{capital:+.2f}$`"
@@ -976,7 +1068,7 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
 
 def build_report_message(trades_list: list, report_type: str, period_name: str,
                          include_first: bool = True, show_details: bool = False) -> str:
-    header = (f"*📊 التقرير {report_type} — بوت استراتيجية الـ 5 دقائق* (`RSI14_25`)\n"
+    header = (f"*📊 التقرير {report_type} — بوت استراتيجية الـ 5 دقائق* (`RSI14_25` | `5m`)\n"
               f"🗓 *الفترة:* `{period_name}`\n"
               f"🕒 *ساعات التداول:* `10:00 ص – 10:00 م` (توقيت غزة)\n\n")
 
@@ -990,7 +1082,7 @@ def build_report_message(trades_list: list, report_type: str, period_name: str,
     s = _stats(trades_list)
     body = (
         f"📈 *إجمالي الصفقات:* `{s['total']}` (✅ رابحة: `{s['wins']}` | ❌ خاسرة: `{s['losses']}` | ⚪ تعادل: `{s['voids']}`)\n"
-        f"🏆 *نسبة الفوز (Win Rate):* {_wr_emoji(s['wr'])} `{s['wr']:.1f}%`\n"
+        f"🏆 *نسبة الفوز (Win Rate):* {_wr_emoji(s['wr'], s['valid'])} `{s['wr']:.1f}%`\n"
         f"💰 *صافي النقاط (Net Pips):* `{s['net']:+.1f} Pips`\n\n"
     )
 
@@ -1040,8 +1132,7 @@ def build_report_message(trades_list: list, report_type: str, period_name: str,
 def _has_active_open_trade_in_period(open_trades: list, start_day: str, end_day: str, now_utc: datetime) -> bool:
     """
     التحقق مما إذا كانت هناك صفقة مفتوحة حديثة تنتظر الحسم ضمن نفس فترة التقرير
-    (مثلاً صفقة فُتحت الساعة 21:55 وتنتهي 22:05)، لتأجيل التقرير لدورة واحدة فقط
-    حتى تندرج الصفقة في التقرير بدقة، مع حد أقصى 45 دقيقة منعاً لأي تعليق دائم.
+    لتأجيل التقرير لدورة واحدة حتى تندرج الصفقة في التقرير بدقة، بحد أقصى 45 دقيقة.
     """
     if not open_trades:
         return False
@@ -1050,8 +1141,9 @@ def _has_active_open_trade_in_period(open_trades: list, start_day: str, end_day:
             entry_dt = _to_utc_dt(tr.get("entry_time"))
             if entry_dt is None:
                 continue
+            trade_dur = _trade_duration_mins(tr)
             actual_entry = entry_dt + timedelta(minutes=CANDLE_DURATION_MINUTES)
-            expected_exit = actual_entry + timedelta(minutes=TRADE_DURATION_MINUTES)
+            expected_exit = actual_entry + timedelta(minutes=trade_dur)
             if now_utc > expected_exit + timedelta(minutes=REPORT_OPEN_TRADE_DEFER_MINS):
                 continue
             entry_day_gaza = to_gaza(actual_entry).strftime("%Y-%m-%d")
@@ -1206,7 +1298,8 @@ def generate_advanced_reports(sm: StateManager, local_now: Optional[datetime] = 
                                        include_first=True, show_details=False)
             if send_telegram(msg):
                 sm.data["last_daily_report"] = day_str
-                sm.save()
+                if not sm.save():
+                    break
                 sent_count += 1
             else:
                 break
@@ -1232,7 +1325,8 @@ def generate_advanced_reports(sm: StateManager, local_now: Optional[datetime] = 
                                        include_first=True, show_details=True)
             if send_telegram(msg):
                 sm.data["last_weekly_report"] = wid
-                sm.save()
+                if not sm.save():
+                    break
                 sent_count += 1
             else:
                 break
@@ -1255,7 +1349,8 @@ def generate_advanced_reports(sm: StateManager, local_now: Optional[datetime] = 
                                        include_first=True, show_details=True)
             if send_telegram(msg):
                 sm.data["last_monthly_report"] = mid
-                sm.save()
+                if not sm.save():
+                    break
                 sent_count += 1
             else:
                 break
@@ -1268,14 +1363,14 @@ def generate_advanced_reports(sm: StateManager, local_now: Optional[datetime] = 
 
 
 # ═══════════════════════════════════════════════
-# 7. الحلقة الرئيسية
+# 7. الحلقة الرئيسية وقفل التشغيل
 # ═══════════════════════════════════════════════
 
 def main():
     local_now = get_palestine_now_safe()
     log.info("=" * 60)
     log.info(
-        f"STARTING {BOT_NAME} | M5 -> 10m (28 Pairs | "
+        f"STARTING {BOT_NAME} | M5 -> {TRADE_DURATION_MINUTES}m (28 Pairs | "
         f"Hours: {TRADING_START_HOUR:02d}:00-{TRADING_END_HOUR:02d}:00 | "
         f"Reports @ {REPORT_HOUR:02d}:{REPORT_MINUTE:02d})"
     )
@@ -1287,7 +1382,7 @@ def main():
 
     if not TG_TOKEN or not TG_CHAT:
         log.critical("MISSING TELEGRAM CREDS. ABORTING.")
-        return
+        sys.exit(1)
 
     sm = StateManager(STATE_FILE)
     sm.log_summary()
@@ -1361,34 +1456,37 @@ def main():
                 f"✅ تشبّع حاد: `RSI(14) = {result['rsi14']:.1f}`\n"
                 f"✅ سوق عرضي مناسب: `ADX(14) = {result['adx14']:.1f} < 25`\n"
                 f"✅ إغلاق خارج `BB(20, 2.0)` مع تأكيد لون الشمعة\n\n"
-                f"⏱️ *مدة الصفقة:* `10 دقائق` (شمعتين)\n"
+                f"⏱️ *مدة الصفقة:* `5 دقائق` (شمعة واحدة)\n"
                 f"⌛ *انتهاء الصفقة:* `{expiry_utc.strftime('%H:%M')} UTC` (`{expiry_gaza}` غزة)\n"
                 f"💰 *شرط الـ payout:* 85% فأعلى فقط\n\n"
                 f"🕒 *وقت وصول الإشارة:* {arrival_time_gaza} (غزة)\n"
-                f"📝 *الاستراتيجية:* `M5 RSI14_25` | `10:00–22:00` | `10m`"
+                f"📝 *الاستراتيجية:* `M5 RSI14_25` | `10:00–22:00` | `5m`"
             )
 
             if send_telegram(msg):
                 signals_found += 1
-                sm.record_sent_signal(
+                saved_ok = sm.record_sent_signal(
                     symbol=sym,
                     base_time=result['time'],
                     trade={
                         "id": str(uuid.uuid4())[:8],
                         "symbol": result['symbol'],
                         "type": result['type'],
+                        "duration_minutes": TRADE_DURATION_MINUTES,
                         "entry_price": float(result['price']),
                         "entry_time": result['time'].isoformat(),
                         "signal_sent": True
                     },
                     sig_num=signal_num,
                 )
+                if not saved_ok:
+                    log.error(f"State save failed after sending signal for {sym} (#{signal_num}).")
                 log.info(f"Signal Sent & Saved atomically: {sym} {result['type']} (#{signal_num})")
             else:
                 log.error(f"Failed to send signal for {sym}")
             time.sleep(1.0)
         except Exception as e:
-            log.error(f"Unexpected error scanning {sym}: {_mask_secret(e)}", exc_info=True)
+            log.error(f"Unexpected error scanning {sym}: {_mask_secret(repr(e))}")
 
     if signals_found == 0:
         log.info("No valid setups. Market quiet or filters active.")
@@ -1398,5 +1496,38 @@ def main():
     sm.log_summary()
 
 
+def _acquire_run_lock() -> bool:
+    """قفل يمنع تشغيل نسختين معاً محلياً (تضارب ملف الحالة / إشارات مكررة). يُتجاهل إن لم يتوفر fcntl."""
+    try:
+        import fcntl
+    except ImportError:
+        return True
+    fh = None
+    try:
+        lock_path = Path(STATE_FILE).with_suffix('.lock')
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(str(lock_path), 'w')
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        globals()['_LOCK_FH'] = fh
+        return True
+    except OSError:
+        if fh is not None:
+            try:
+                fh.close()
+            except Exception:
+                pass
+        return False
+    except Exception:
+        if fh is not None:
+            try:
+                fh.close()
+            except Exception:
+                pass
+        return True
+
+
 if __name__ == "__main__":
+    if not _acquire_run_lock():
+        log.warning("Another instance is already running. Exiting.")
+        sys.exit(0)
     main()
