@@ -1,4 +1,6 @@
-name: M5 RSI14 Sniper Bot (State Persistent v1.0)
+# ملاحظة: اسم ملف الحالة لازم يطابق STATE_FILE داخل البوت (v1.9: "state_m5_rsi14_v1.json").
+# لو غيّرت STATE_FILE بالكود، غيّر STATE_FILE هون بنفس الاسم بالضبط.
+name: M5 RSI14 Sniper Bot (State Persistent v1.2)
 
 on:
   repository_dispatch:
@@ -15,7 +17,9 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    env:
+      STATE_FILE: state_m5_rsi14_v1.json
 
     steps:
       - name: Checkout repository
@@ -28,7 +32,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
 
       - name: Install Dependencies
         run: |
@@ -51,18 +54,30 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          if [ -f "state_m5_rsi14_v1.json" ]; then
-            git add state_m5_rsi14_v1.json
-          fi
+          for f in "$STATE_FILE" "$STATE_FILE".corrupt-*; do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
+          done
 
           if git diff --cached --quiet; then
             echo ">>> State unchanged. No commit needed."
           else
             git commit -m "chore: auto-persist M5 bot state [skip ci]"
+            pushed=0
             for i in 1 2 3; do
-              git pull --rebase --autostash origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }} && break
+              if git pull --rebase --autostash origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }}; then
+                pushed=1
+                break
+              fi
               echo ">>> Push retry $i..."
+              git rebase --abort 2>/dev/null || true
               sleep 3
             done
-            echo ">>> State persisted successfully."
+            if [ "$pushed" = "1" ]; then
+              echo ">>> State persisted successfully."
+            else
+              echo "::error::State push FAILED after 3 attempts"
+              exit 1
+            fi
           fi
