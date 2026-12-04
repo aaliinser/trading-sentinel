@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-M5 RSI14 Sniper Bot - v1.0 (RSI14_25 | All | 10m | Report Catch-Up Edition)
+M5 RSI14 Sniper Bot - v1.4 (Final Audited Zero-Bug Edition | Night Ban 22:00-10:00 + Reports @ 22:05)
 يعمل داخل نفس الملف h1_stoch_bot.py باستراتيجية الـ 5 دقائق المعتمدة:
-BB(20, 2.0) + Wilder RSI(14) <25/>75 + Wilder ADX(14) <25 | 28 زوجاً | 24 ساعة | انتهاء 10 دقائق.
+BB(20, 2.0) + Wilder RSI(14) <25/>75 + Wilder ADX(14) <25 | 28 زوجاً | انتهاء 10 دقائق.
+- ساعات العمل: من 10:00 صباحاً حتى 22:00 ليلاً (توقيت غزة/الخليل).
+- الحظر الليلي: من 22:00 ليلاً حتى 10:00 صباحاً (لا إشارات جديدة، مع استمرار حسم الصفقات المفتوحة).
+- التقارير (اليومي / الأسبوعي / الشهري): تُرسل بعد الساعة 22:05 ليلاً بتوقيت غزة/الخليل.
 """
 import os
+import re
 import sys
 import time
 import json
@@ -14,6 +18,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
+from typing import Optional
 import requests
 import numpy as np
 import pandas as pd
@@ -28,90 +33,18 @@ except ImportError:
     sys.exit(1)
 
 # ═══════════════════════════════════════════════
-# 0. ثوابت التوقيت الآمنة (Asia/Hebron)
-# ═══════════════════════════════════════════════
-try:
-    HEBRON_TZ = ZoneInfo("Asia/Hebron")
-except Exception:
-    try:
-        HEBRON_TZ = ZoneInfo("Asia/Gaza")
-    except Exception:
-        HEBRON_TZ = None
-
-
-def _is_palestine_summer(dt_utc: datetime) -> bool:
-    def last_saturday(year, month):
-        nxt = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=timezone.utc)
-        last_day = nxt - timedelta(days=1)
-        return last_day - timedelta(days=(last_day.weekday() - 5) % 7)
-    return last_saturday(dt_utc.year, 3) <= dt_utc < last_saturday(dt_utc.year, 10)
-
-
-def to_gaza(dt_obj: datetime) -> datetime:
-    if dt_obj.tzinfo is None:
-        dt_obj = dt_obj.replace(tzinfo=timezone.utc)
-    if HEBRON_TZ is not None:
-        return dt_obj.astimezone(HEBRON_TZ)
-    off = 3 if _is_palestine_summer(dt_obj.astimezone(timezone.utc)) else 2
-    return dt_obj.astimezone(timezone(timedelta(hours=off)))
-
-
-def get_palestine_now_safe() -> datetime:
-    return to_gaza(datetime.now(timezone.utc))
-
-
-def _strip_tz(d: datetime) -> datetime:
-    """تجريد المنطقة الزمنية للمقارنات التقويمية الآمنة."""
-    return d.replace(tzinfo=None) if d.tzinfo is not None else d
-
-
-def format_pair(symbol: str) -> str:
-    try:
-        s = str(symbol).replace("=X", "").replace("/", "").strip().upper()
-        if len(s) == 6:
-            return f"{s[:3]}/{s[3:]}"
-        return s
-    except Exception:
-        return str(symbol)
-
-
-def get_live_price(symbol: str):
-    try:
-        df = yf.Ticker(symbol).history(period="1d", interval="1m",
-                                       auto_adjust=False, actions=False)
-        if df is None or df.empty:
-            return None
-        val = float(df['Close'].iloc[-1])
-        if not np.isfinite(val) or val <= 0:
-            return None
-        return val
-    except Exception:
-        return None
-
-
-def build_drift_text(live_px, signal_px: float, symbol: str, signal_type: str):
-    if live_px is None:
-        return "_غير متاح_", None
-    try:
-        pip_mult = 100.0 if "JPY" in symbol else 10000.0
-        raw = (float(live_px) - float(signal_px)) * pip_mult
-        drift = raw if signal_type == "CALL" else -raw
-        txt = f"`{live_px:.5f}` (انجراف: `{drift:+.1f}` نقطة)"
-        if drift < -DRIFT_WARN_PIPS:
-            txt += " ⚠️ _السعر ابتعد ضد الاتجاه — يُفضّل التجاهل_"
-        elif drift > DRIFT_WARN_PIPS:
-            txt += " ℹ️ _السعر تحرك لصالح الاتجاه مسبقاً_"
-        return txt, round(drift, 1)
-    except Exception:
-        return "_غير متاح_", None
-
-
-# ═══════════════════════════════════════════════
-# 1. الإعدادات العامة (استراتيجية الـ 5 دقائق)
+# 1. الإعدادات العامة (استراتيجية الـ 5 دقائق + الحظر الليلي)
 # ═══════════════════════════════════════════════
 BOT_NAME = "M5_RSI14_Sniper_V1"
 STATE_FILE = "state_m5_rsi14_v1.json"
 LOG_LEVEL = logging.INFO
+
+# جدول العمل والحظر الليلي وموعد التقارير (بتوقيت غزة/الخليل)
+TRADING_START_HOUR = 10            # بداية العمل: 10:00 صباحاً
+TRADING_END_HOUR = 22              # بداية الحظر الليلي: 22:00 (10:00 ليلاً)
+REPORT_HOUR = 22                   # ساعة التقارير (اليومي/الأسبوعي/الشهري): 22
+REPORT_MINUTE = 5                  # دقيقة التقارير: 05 -> الساعة 22:05 (10:05 ليلاً)
+REPORT_OPEN_TRADE_DEFER_MINS = 45  # أقصى مهلة لانتظار حسم صفقة مفتوحة من نفس الفترة قبل إرسال التقرير
 
 # جميع أزواج الفوركس الـ 28 (شامل أزواج الين JPY)
 TRADING_SYMBOLS = [
@@ -126,8 +59,12 @@ TRADING_SYMBOLS = [
 CANDLE_INTERVAL = "5m"
 CANDLE_PERIOD = "5d"
 CANDLE_DURATION_MINUTES = 5
-TRADE_DURATION_MINUTES = 10      # مدة الصفقة: 10 دقائق (شمعتين)
-FREEZE_DURATION_MINUTES = 0      # بدون تجميد إضافي بعد انتهاء الصفقة (تجميد فقط طوال الـ 10 دقائق)
+TRADE_DURATION_MINUTES = 10        # مدة الصفقة: 10 دقائق (شمعتين)
+FREEZE_DURATION_MINUTES = 0        # تجميد فقط طوال مدة الصفقة (10 دقائق)
+MAX_SIGNAL_AGE_MINUTES = 8         # تجاهل الشموع القديمة التي أغلقت قبل أكثر من 8 دقائق
+MAX_FUTURE_EXIT_GAP_MINUTES = 15   # أقصى فجوة مسموحة لالتقاط شمعة الإغلاق البديلة قبل المهلة
+EXIT_RESOLUTION_TIMEOUT_MINS = 30  # مهلة انتظار نشر شمعة الإغلاق من المصدر
+STALE_TRADE_DROP_HOURS = 48        # إسقاط أي صفقة يتيمة تعذر جلب بياناتها لأكثر من 48 ساعة
 
 BB_PERIOD = 20
 BB_STD = 2.0
@@ -139,7 +76,7 @@ ADX_MAX = 25.0
 
 RISK_PER_TRADE_USD = 10.0
 PAYOUT_RATE = 0.85
-DRIFT_WARN_PIPS = 3.0            # تنبيه الانجراف المناسب لفريم 5 دقائق
+DRIFT_WARN_PIPS = 3.0              # تنبيه الانجراف المناسب لفريم 5 دقائق
 
 TG_MAX_LEN = 3800
 HISTORY_CAP = 20000
@@ -161,7 +98,140 @@ log = logging.getLogger(BOT_NAME)
 
 
 # ═══════════════════════════════════════════════
-# 2. أدوات الاتصال والحالة
+# 2. ثوابت وأدوات التوقيت والتنسيق الآمنة (Asia/Hebron)
+# ═══════════════════════════════════════════════
+try:
+    HEBRON_TZ = ZoneInfo("Asia/Hebron")
+except Exception:
+    try:
+        HEBRON_TZ = ZoneInfo("Asia/Gaza")
+    except Exception:
+        HEBRON_TZ = None
+
+
+def _is_palestine_summer(dt_utc: datetime) -> bool:
+    def last_saturday(year: int, month: int) -> datetime:
+        nxt = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=timezone.utc)
+        last_day = nxt - timedelta(days=1)
+        return last_day - timedelta(days=(last_day.weekday() - 5) % 7)
+    return last_saturday(dt_utc.year, 3) <= dt_utc < last_saturday(dt_utc.year, 10)
+
+
+def to_gaza(dt_obj: datetime) -> datetime:
+    if isinstance(dt_obj, pd.Timestamp):
+        dt_obj = dt_obj.to_pydatetime()
+    if dt_obj.tzinfo is None:
+        dt_obj = dt_obj.replace(tzinfo=timezone.utc)
+    if HEBRON_TZ is not None:
+        return dt_obj.astimezone(HEBRON_TZ)
+    off = 3 if _is_palestine_summer(dt_obj.astimezone(timezone.utc)) else 2
+    return dt_obj.astimezone(timezone(timedelta(hours=off)))
+
+
+def get_palestine_now_safe() -> datetime:
+    return to_gaza(datetime.now(timezone.utc))
+
+
+def _strip_tz(d: datetime) -> datetime:
+    """تجريد المنطقة الزمنية للمقارنات التقويمية الآمنة."""
+    if isinstance(d, pd.Timestamp):
+        d = d.to_pydatetime()
+    return d.replace(tzinfo=None) if d.tzinfo is not None else d
+
+
+def _to_utc_dt(value) -> Optional[datetime]:
+    try:
+        if value is None or str(value).strip() == "":
+            return None
+        d = pd.to_datetime(str(value), errors='coerce', utc=True)
+        if pd.isna(d):
+            return None
+        return d.to_pydatetime()
+    except Exception:
+        return None
+
+
+def _clean_zero(val: float) -> float:
+    """تجنب طباعة السالب صفر (-0.0) في التقارير والرسائل."""
+    return 0.0 if abs(val) < 1e-9 else float(val)
+
+
+def is_night_ban(local_dt: datetime) -> bool:
+    """
+    الحظر الليلي بتوقيت غزة/الخليل:
+    - العمل مسموح من 10:00 صباحاً حتى 21:59 ليلاً (10 <= hour < 22).
+    - الحظر الليلي يبدأ من 22:00 ليلاً حتى 09:59 صباحاً.
+    """
+    return not (TRADING_START_HOUR <= local_dt.hour < TRADING_END_HOUR)
+
+
+def is_after_report_time(local_dt: datetime) -> bool:
+    """التحقق من تجاوز موعد التقارير (22:05 ليلاً بتوقيت غزة/الخليل)."""
+    return (local_dt.hour, local_dt.minute) >= (REPORT_HOUR, REPORT_MINUTE)
+
+
+def format_pair(symbol: str) -> str:
+    try:
+        s = str(symbol).replace("=X", "").replace("/", "").strip().upper()
+        if len(s) == 6:
+            return f"{s[:3]}/{s[3:]}"
+        return s
+    except Exception:
+        return str(symbol)
+
+
+def format_price(price: float, symbol: str) -> str:
+    decimals = 3 if "JPY" in str(symbol).upper() else 5
+    return f"{float(price):.{decimals}f}"
+
+
+def _mask_secret(text: str) -> str:
+    if TG_TOKEN:
+        return str(text).replace(TG_TOKEN, "***")
+    return str(text)
+
+
+def get_live_price(symbol: str) -> Optional[float]:
+    try:
+        df = yf.Ticker(symbol).history(
+            period="1d", interval="1m", auto_adjust=False, actions=False
+        )
+        if df is None or df.empty:
+            return None
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = [str(c[0]) for c in df.columns]
+        if 'Close' not in df.columns:
+            return None
+        close_s = pd.to_numeric(df['Close'], errors='coerce').dropna()
+        if close_s.empty:
+            return None
+        val = float(close_s.iloc[-1])
+        if not np.isfinite(val) or val <= 0:
+            return None
+        return val
+    except Exception:
+        return None
+
+
+def build_drift_text(live_px: Optional[float], signal_px: float, symbol: str, signal_type: str):
+    if live_px is None:
+        return "_غير متاح_", None
+    try:
+        pip_mult = 100.0 if "JPY" in str(symbol).upper() else 10000.0
+        raw = (float(live_px) - float(signal_px)) * pip_mult
+        drift = _clean_zero(raw if signal_type == "CALL" else -raw)
+        txt = f"`{format_price(live_px, symbol)}` (انجراف: `{drift:+.1f}` نقطة)"
+        if drift < -DRIFT_WARN_PIPS:
+            txt += " ⚠️ _السعر ابتعد ضد الاتجاه — يُفضّل التجاهل_"
+        elif drift > DRIFT_WARN_PIPS:
+            txt += " ℹ️ _السعر تحرك لصالح الاتجاه مسبقاً_"
+        return txt, round(drift, 1)
+    except Exception:
+        return "_غير متاح_", None
+
+
+# ═══════════════════════════════════════════════
+# 3. أدوات الاتصال بـ Telegram وإدارة الحالة الذرية
 # ═══════════════════════════════════════════════
 
 def _split_message(msg: str, limit: int = TG_MAX_LEN) -> list:
@@ -201,7 +271,7 @@ def _send_one(msg: str) -> bool:
                     wait = int(resp.json().get('parameters', {}).get('retry_after', 5))
                 except Exception:
                     wait = 5
-                time.sleep(wait)
+                time.sleep(max(1, min(wait, 30)))
             elif resp.status_code == 400:
                 log.warning("TG Markdown parse error, retrying as plain text...")
                 plain_text = msg.replace("*", "").replace("`", "").replace("_", "")
@@ -209,12 +279,16 @@ def _send_one(msg: str) -> bool:
                 resp_plain = requests.post(url, json=plain, timeout=15)
                 if resp_plain.status_code == 200:
                     return True
+                log.error(f"TG Plain Retry Failed: {resp_plain.status_code} | {_mask_secret(resp_plain.text)}")
                 break
+            elif resp.status_code >= 500:
+                log.warning(f"TG Server Error {resp.status_code} (Attempt {attempt + 1}). Retrying...")
+                time.sleep(2)
             else:
-                log.error(f"TG API Error: {resp.status_code} | {resp.text}")
+                log.error(f"TG API Error: {resp.status_code} | {_mask_secret(resp.text)}")
                 break
         except Exception as e:
-            log.error(f"TG Send Failed (Attempt {attempt + 1}): {e}")
+            log.error(f"TG Send Failed (Attempt {attempt + 1}): {_mask_secret(e)}")
             time.sleep(2)
     return False
 
@@ -260,9 +334,12 @@ class StateManager:
                             if isinstance(val, bool):
                                 continue
                             try:
-                                self.data[key] = int(float(val))
+                                parsed_int = int(float(val))
+                                self.data[key] = max(0, parsed_int)
                             except (TypeError, ValueError):
                                 pass
+                        elif isinstance(default_val, list) and isinstance(val, list):
+                            self.data[key] = [item for item in val if isinstance(item, dict)]
                         elif isinstance(val, type(default_val)):
                             self.data[key] = val
                 self.cleanup_expired_freezes()
@@ -275,8 +352,9 @@ class StateManager:
             self.save()
 
     def save(self):
+        tmp = self.filepath.with_suffix('.tmp')
         try:
-            tmp = self.filepath.with_suffix('.tmp')
+            self.filepath.parent.mkdir(parents=True, exist_ok=True)
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(self.data, f, indent=2, default=str, ensure_ascii=False)
                 f.flush()
@@ -284,6 +362,11 @@ class StateManager:
             os.replace(str(tmp), str(self.filepath))
         except Exception as e:
             log.critical(f"STATE SAVE CRITICAL FAILURE: {e}")
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except Exception:
+                pass
 
     def cleanup_expired_freezes(self):
         try:
@@ -308,34 +391,54 @@ class StateManager:
         except Exception as e:
             log.error(f"State summary failed: {e}")
 
-    def get_next_signal_number(self) -> int:
+    def peek_next_signal_number(self) -> int:
         today_str = get_palestine_now_safe().strftime("%Y-%m-%d")
         if self.data.get("daily_counter_date") != today_str:
-            self.data["daily_counter_date"] = today_str
-            self.data["daily_signal_count"] = 0
+            return 1
         try:
             current_count = int(float(self.data.get("daily_signal_count", 0)))
         except (TypeError, ValueError):
             current_count = 0
-        self.data["daily_signal_count"] = current_count + 1
-        self.save()
-        return self.data["daily_signal_count"]
+        return max(0, current_count) + 1
 
     def is_frozen(self, symbol: str) -> bool:
         if symbol not in self.data["frozen_pairs"]:
             return False
-        freeze_until_str = self.data["frozen_pairs"][symbol]
-        try:
-            freeze_until = datetime.fromisoformat(str(freeze_until_str))
-            if freeze_until.tzinfo is None:
-                freeze_until = freeze_until.replace(tzinfo=timezone.utc)
-            return datetime.now(timezone.utc) < freeze_until
-        except Exception as e:
-            log.error(f"Error checking freeze for {symbol}: {e}")
+        freeze_until = _to_utc_dt(self.data["frozen_pairs"][symbol])
+        if freeze_until is None:
             return False
+        return datetime.now(timezone.utc) < freeze_until
+
+    def has_open_trade(self, symbol: str) -> bool:
+        return any(t.get("symbol") == symbol for t in self.data.get("open_trades", []))
+
+    def was_candle_signaled(self, symbol: str, candle_time: datetime) -> bool:
+        """مقارنة زمنية دقيقة (UTC) لمنع تكرار نفس الشمعة مهما اختلف تنسيق النص المحفوظ."""
+        target_dt = _to_utc_dt(candle_time)
+        if target_dt is None:
+            return False
+        for t in self.data.get("open_trades", []):
+            if t.get("symbol") != symbol:
+                continue
+            t_dt = _to_utc_dt(t.get("entry_time"))
+            if t_dt is not None and abs((t_dt - target_dt).total_seconds()) < 1.0:
+                return True
+        for t in self.data.get("trade_history", [])[-200:]:
+            if t.get("symbol") != symbol:
+                continue
+            t_dt = _to_utc_dt(t.get("entry_time"))
+            if t_dt is not None and abs((t_dt - target_dt).total_seconds()) < 1.0:
+                return True
+        return False
+
+    def is_archived_id(self, tid: str) -> bool:
+        return any(t.get("id") == tid for t in self.data.get("trade_history", [])[-500:])
 
     def freeze_pair(self, symbol: str, base_time: datetime, duration_minutes: int = FREEZE_DURATION_MINUTES):
-        # تجميد الزوج حتى انتهاء الصفقة (إغلاق شمعة الإشارة + 10 دقائق)
+        if isinstance(base_time, pd.Timestamp):
+            base_time = base_time.to_pydatetime()
+        if base_time.tzinfo is None:
+            base_time = base_time.replace(tzinfo=timezone.utc)
         release_time = base_time + timedelta(
             minutes=CANDLE_DURATION_MINUTES + TRADE_DURATION_MINUTES + duration_minutes
         )
@@ -343,30 +446,101 @@ class StateManager:
         if release_time <= now_utc:
             release_time = now_utc + timedelta(minutes=TRADE_DURATION_MINUTES)
         self.data["frozen_pairs"][symbol] = release_time.isoformat()
+
+    def record_sent_signal(self, symbol: str, base_time: datetime, trade: dict, sig_num: int):
+        """حفظ ذري واحد بعد نجاح إرسال الإشارة (العداد + التجميد + الصفقة المفتوحة)."""
+        today_str = get_palestine_now_safe().strftime("%Y-%m-%d")
+        self.data["daily_counter_date"] = today_str
+        self.data["daily_signal_count"] = max(1, int(sig_num))
+        self.freeze_pair(symbol, base_time=base_time)
+        self.data["open_trades"].append(trade)
         self.save()
 
-    def add_open_trade(self, trade: dict):
-        self.data["open_trades"].append(trade)
+    def complete_trade_atomic(self, tid: str, result: dict):
+        """إزالة الصفقة من open_trades وأرشفتها في trade_history بحفظ ذري واحد."""
+        self.data["open_trades"] = [t for t in self.data["open_trades"] if t.get("id") != tid]
+        if not self.is_archived_id(tid):
+            self.data["trade_history"].append(result)
+            if len(self.data["trade_history"]) > HISTORY_CAP:
+                self.data["trade_history"] = self.data["trade_history"][-HISTORY_CAP:]
         self.save()
 
     def remove_open_trade(self, tid: str):
         self.data["open_trades"] = [t for t in self.data["open_trades"] if t.get('id') != tid]
         self.save()
 
-    def archive_trade(self, result: dict):
-        self.data["trade_history"].append(result)
-        if len(self.data["trade_history"]) > HISTORY_CAP:
-            self.data["trade_history"] = self.data["trade_history"][-HISTORY_CAP:]
-        self.save()
-
 
 # ═══════════════════════════════════════════════
-# 3. محرك البيانات والاستراتيجية (M5 RSI14_25 | 10m)
+# 4. محرك البيانات والاستراتيجية (M5 RSI14_25 | 10m)
 # ═══════════════════════════════════════════════
 
-def get_data(symbol: str, interval: str = CANDLE_INTERVAL, period: str = CANDLE_PERIOD):
+def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
+    """
+    حساب مؤشرات BB(20, 2.0) و Wilder RSI(14) و Wilder ADX(14) بدقة مطابقة
+    تماماً لمعادلات الباك-تست بدون تلويث فترة الإحماء وبدون قسمة على صفر.
+    """
+    if df is None or len(df) < 35:
+        return None
+
+    df = df.copy()
+    c = df['Close']
+    h = df['High']
+    l = df['Low']
+
+    # 1. Bollinger Bands (20, 2.0)
+    sma20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).mean()
+    std20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).std()
+    df['BB_UPPER'] = sma20 + (BB_STD * std20)
+    df['BB_LOWER'] = sma20 - (BB_STD * std20)
+
+    # 2. Wilder RSI (14) مع حماية القسمة على صفر دون المساس بـ NaN فترة الإحماء
+    delta = c.diff()
+    gain = delta.clip(lower=0.0)
+    loss = -delta.clip(upper=0.0)
+    avg_gain = gain.ewm(alpha=1.0 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
+    avg_loss = loss.ewm(alpha=1.0 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
+    rs = avg_gain / avg_loss.replace(0.0, np.nan)
+    rsi = 100.0 - (100.0 / (1.0 + rs))
+    rsi = rsi.where(avg_loss != 0.0, np.where(avg_gain > 0.0, 100.0, 50.0))
+    df['RSI14'] = rsi
+
+    # 3. Wilder ADX (14) — يحافظ على NaN في فترة الإحماء ويعالج atr==0 فقط
+    tr = pd.concat([
+        h - l,
+        (h - c.shift(1)).abs(),
+        (l - c.shift(1)).abs(),
+    ], axis=1).max(axis=1)
+    atr = tr.ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean()
+
+    up_move = h - h.shift(1)
+    down_move = l.shift(1) - l
+    plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
+    minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
+
+    atr_safe = atr.replace(0.0, np.nan)
+    plus_di = 100.0 * pd.Series(plus_dm, index=df.index).ewm(
+        alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False
+    ).mean() / atr_safe
+    minus_di = 100.0 * pd.Series(minus_dm, index=df.index).ewm(
+        alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False
+    ).mean() / atr_safe
+
+    plus_di = plus_di.where(atr != 0.0, 0.0)
+    minus_di = minus_di.where(atr != 0.0, 0.0)
+
+    di_sum = plus_di + minus_di
+    dx = 100.0 * (plus_di - minus_di).abs() / di_sum.replace(0.0, np.nan)
+    dx = dx.where(di_sum != 0.0, 0.0)
+    df['ADX14'] = dx.ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean()
+
+    df.dropna(subset=['Open', 'High', 'Low', 'Close', 'BB_UPPER', 'BB_LOWER', 'RSI14', 'ADX14'], inplace=True)
+    return df
+
+
+def get_raw_candles(symbol: str, interval: str = CANDLE_INTERVAL, period: str = CANDLE_PERIOD) -> Optional[pd.DataFrame]:
+    """جلب شموع OHLC المغلقة والموجبة فقط دون إسقاط صفوف بسبب أعمدة غير مستخدمة."""
     df = None
-    for attempt in range(3):
+    for _ in range(3):
         try:
             ticker = yf.Ticker(symbol)
             df = ticker.history(period=period, interval=interval, auto_adjust=False, actions=False)
@@ -382,73 +556,60 @@ def get_data(symbol: str, interval: str = CANDLE_INTERVAL, period: str = CANDLE_
     try:
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = [str(c[0]) for c in df.columns]
+        required_cols = ['Open', 'High', 'Low', 'Close']
+        if not all(col in df.columns for col in required_cols):
+            return None
+
+        df = df[required_cols].copy()
+        for col in required_cols:
+            df[col] = pd.to_numeric(df[col], errors='coerce')
         df.index = pd.to_datetime(df.index, utc=True)
-        df = df[~df.index.duplicated()].sort_index().dropna()
+        df = df.replace([np.inf, -np.inf], np.nan)
+        df = df[~df.index.duplicated(keep='last')].sort_index().dropna()
+        df = df[
+            (df['Open'] > 0) & (df['High'] > 0) & (df['Low'] > 0) & (df['Close'] > 0)
+            & (df['High'] >= df['Low'])
+        ]
 
         # استبعاد الشمعة الحالية غير المغلقة على فريم 5 دقائق
         now_utc = pd.Timestamp.now(tz="UTC")
         while not df.empty and (df.index[-1] + pd.Timedelta(minutes=CANDLE_DURATION_MINUTES)) > now_utc:
             df = df.iloc[:-1]
 
-        if len(df) < 35:
-            return None
-
-        c = df['Close']
-        h = df['High']
-        l = df['Low']
-
-        # 1. Bollinger Bands (20, 2.0)
-        sma20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).mean()
-        std20 = c.rolling(window=BB_PERIOD, min_periods=BB_PERIOD).std()
-        df['BB_UPPER'] = sma20 + (BB_STD * std20)
-        df['BB_LOWER'] = sma20 - (BB_STD * std20)
-
-        # 2. Wilder RSI (14)
-        delta = c.diff()
-        gain = delta.clip(lower=0.0)
-        loss = -delta.clip(upper=0.0)
-        avg_gain = gain.ewm(alpha=1.0 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
-        avg_loss = loss.ewm(alpha=1.0 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
-        rs = avg_gain / avg_loss.replace(0.0, np.nan)
-        df['RSI14'] = 100.0 - (100.0 / (1.0 + rs))
-
-        # 3. Wilder ADX (14)
-        tr = pd.concat([
-            h - l,
-            (h - c.shift(1)).abs(),
-            (l - c.shift(1)).abs(),
-        ], axis=1).max(axis=1)
-        atr = tr.ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean()
-
-        up_move = h - h.shift(1)
-        down_move = l.shift(1) - l
-        plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
-        minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
-
-        atr_safe = atr.replace(0.0, np.nan)
-        plus_di = 100.0 * pd.Series(plus_dm, index=df.index).ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean() / atr_safe
-        minus_di = 100.0 * pd.Series(minus_dm, index=df.index).ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean() / atr_safe
-        dx = 100.0 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0.0, np.nan)
-        df['ADX14'] = dx.ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean()
-
-        df.dropna(inplace=True)
-        return df
+        return df if not df.empty else None
     except Exception as e:
-        log.error(f"Data Processing Error [{symbol}]: {e}")
+        log.error(f"Raw Data Processing Error [{symbol}]: {e}")
         return None
 
 
-def analyze_market_smart(symbol: str):
+def get_data(symbol: str, interval: str = CANDLE_INTERVAL, period: str = CANDLE_PERIOD) -> Optional[pd.DataFrame]:
+    raw = get_raw_candles(symbol, interval=interval, period=period)
+    if raw is None:
+        return None
+    try:
+        return compute_indicators(raw)
+    except Exception as e:
+        log.error(f"Indicator Processing Error [{symbol}]: {e}")
+        return None
+
+
+def analyze_market_smart(symbol: str) -> Optional[dict]:
     df = get_data(symbol)
     if df is None or len(df) < 2:
         return None
 
     curr = df.iloc[-1]
-    candle_time = df.index[-1]
+    candle_time = df.index[-1].to_pydatetime()
 
-    # تجنب إرسال إشارات قديمة جداً (إذا أغلقت الشمعة منذ أكثر من 8 دقائق)
+    # التحقق من حداثة الشمعة (أغلقت خلال آخر 8 دقائق ولم تتجاوز الوقت الحالي)
+    now_utc = datetime.now(timezone.utc)
     candle_close_time = candle_time + timedelta(minutes=CANDLE_DURATION_MINUTES)
-    if (datetime.now(timezone.utc) - candle_close_time) > timedelta(minutes=8):
+    age = now_utc - candle_close_time
+    if age < timedelta(0) or age > timedelta(minutes=MAX_SIGNAL_AGE_MINUTES):
+        return None
+
+    # التحقق من أن وقت إغلاق الشمعة نفسه داخل ساعات العمل (10:00 - 21:59 غزة)
+    if is_night_ban(to_gaza(candle_close_time)):
         return None
 
     open_p = float(curr['Open'])
@@ -457,6 +618,9 @@ def analyze_market_smart(symbol: str):
     bb_l = float(curr['BB_LOWER'])
     rsi14 = float(curr['RSI14'])
     adx14 = float(curr['ADX14'])
+
+    if not all(np.isfinite([open_p, close_p, bb_u, bb_l, rsi14, adx14])):
+        return None
 
     if adx14 >= ADX_MAX:
         return None
@@ -483,56 +647,72 @@ def analyze_market_smart(symbol: str):
 
 
 # ═══════════════════════════════════════════════
-# 4. نظام الحسم التلقائي (انتهاء 10 دقائق = شمعتين 5m)
+# 5. نظام الحسم التلقائي الذري (انتهاء 10 دقائق = شمعتين 5m)
 # ═══════════════════════════════════════════════
 
 def resolve_pending_trades(sm: StateManager):
-    if not sm.data["open_trades"]:
+    open_snapshot = list(sm.data.get("open_trades", []))
+    if not open_snapshot:
         log.info("No open trades pending resolution.")
         return
 
     now_utc = datetime.now(timezone.utc)
-    remaining_trades = []
+    log.info(f"Checking {len(open_snapshot)} open trade(s) for resolution...")
 
-    log.info(f"Checking {len(sm.data['open_trades'])} open trade(s) for resolution...")
-
-    for trade in sm.data["open_trades"]:
+    for trade in open_snapshot:
         try:
             trade_id = trade.get('id') or str(uuid.uuid4())[:8]
             trade['id'] = trade_id
 
-            entry_dt_raw = datetime.fromisoformat(str(trade['entry_time']))
-            if entry_dt_raw.tzinfo is None:
-                entry_dt_raw = entry_dt_raw.replace(tzinfo=timezone.utc)
+            # منع التكرار إذا كانت الصفقة مؤرشفة مسبقاً بسبب انقطاع سابق
+            if sm.is_archived_id(trade_id):
+                log.warning(f"Trade {trade_id} already archived. Removing duplicate from open_trades.")
+                sm.remove_open_trade(trade_id)
+                continue
 
-            # إغلاق شمعة الإشارة = وقت الدخول الفعلي
+            # التحقق الصارم من سلامة بيانات السجل (إسقاط السجل التالف فوراً حتى لا يعلق للأبد)
+            entry_dt_raw = _to_utc_dt(trade.get('entry_time'))
+            sym = trade.get('symbol')
+            dr = trade.get('direction') or trade.get('type')
+            try:
+                entry_px = float(trade.get('entry_price'))
+            except (TypeError, ValueError):
+                entry_px = float('nan')
+
+            if (
+                entry_dt_raw is None
+                or not sym
+                or dr not in ('CALL', 'PUT')
+                or not np.isfinite(entry_px)
+                or entry_px <= 0
+            ):
+                log.error(f"Trade {trade_id} has corrupted fields ({sym}, {dr}, {entry_px}). Dropping record.")
+                sm.remove_open_trade(trade_id)
+                continue
+
             actual_entry_close_time = entry_dt_raw + timedelta(minutes=CANDLE_DURATION_MINUTES)
-            # وقت انتهاء الصفقة = وقت الدخول + 10 دقائق
             expected_exit_close_time = actual_entry_close_time + timedelta(minutes=TRADE_DURATION_MINUTES)
             check_ready_time = expected_exit_close_time + timedelta(seconds=30)
 
             if now_utc < check_ready_time:
                 mins_left = max(1, int((check_ready_time - now_utc).total_seconds() // 60))
-                log.info(f"Trade {trade.get('symbol')} ({trade_id}) still active. ~{mins_left}m remaining.")
-                remaining_trades.append(trade)
+                log.info(f"Trade {sym} ({trade_id}) still active. ~{mins_left}m remaining.")
                 continue
 
-            sym = trade['symbol']
-            dr = trade.get('direction') or trade.get('type')
-            if dr is None:
-                log.error(f"Trade {trade_id} missing direction/type. Dropping corrupted record.")
-                continue
+            log.info(
+                f"Resolving {sym} ({trade_id}) | Target Exit Close: "
+                f"{expected_exit_close_time.strftime('%Y-%m-%d %H:%M')} UTC"
+            )
 
-            entry_px = float(trade['entry_price'])
-            log.info(f"Resolving {sym} ({trade_id}) | Target Exit Close: {expected_exit_close_time.strftime('%Y-%m-%d %H:%M')} UTC")
-
-            df_exit_full = get_data(sym)
+            df_exit_full = get_raw_candles(sym)
             if df_exit_full is None or df_exit_full.empty:
-                log.warning(f"No market data returned for {sym}. Keeping trade open for next cycle.")
-                remaining_trades.append(trade)
+                if now_utc > expected_exit_close_time + timedelta(hours=STALE_TRADE_DROP_HOURS):
+                    log.error(f"Dropping orphaned trade {sym} ({trade_id}): no data for >{STALE_TRADE_DROP_HOURS}h.")
+                    sm.remove_open_trade(trade_id)
+                else:
+                    log.warning(f"No market data returned for {sym}. Keeping trade open for next cycle.")
                 continue
 
-            # الشمعة التي تغلق عند expected_exit_close_time تبدأ قبلها بـ 5 دقائق
             target_candle_start = expected_exit_close_time - timedelta(minutes=CANDLE_DURATION_MINUTES)
 
             mask = (
@@ -544,32 +724,51 @@ def resolve_pending_trades(sm: StateManager):
             if not matching_candles.empty:
                 exit_px = float(matching_candles.iloc[0]['Close'])
             else:
-                future_candles = df_exit_full[df_exit_full.index >= target_candle_start]
-                if not future_candles.empty:
-                    exit_px = float(future_candles.iloc[0]['Close'])
-                    log.info(f"Used first available candle >= {target_candle_start} for {sym}.")
+                # السماح بشمعة بديلة فقط خلال نافذة 15 دقيقة بعد الإغلاق المستهدف
+                near_future = df_exit_full[
+                    (df_exit_full.index >= target_candle_start) &
+                    (df_exit_full.index <= target_candle_start + timedelta(minutes=MAX_FUTURE_EXIT_GAP_MINUTES))
+                ]
+                if not near_future.empty:
+                    exit_px = float(near_future.iloc[0]['Close'])
+                    log.info(f"Used nearest available candle >= {target_candle_start} for {sym}.")
                 else:
-                    if now_utc < expected_exit_close_time + timedelta(minutes=30):
+                    if now_utc < expected_exit_close_time + timedelta(minutes=EXIT_RESOLUTION_TIMEOUT_MINS):
                         log.warning(
                             f"Exit candle ({target_candle_start.strftime('%H:%M')} UTC) not published yet for {sym}. "
                             f"Waiting for next pulse..."
                         )
-                        remaining_trades.append(trade)
                         continue
+                    # بعد انتهاء مهلة 30 دقيقة: نختار أقرب شمعة تالية لوقت الإغلاق أولاً، وإلا آخر شمعة بعد الدخول
+                    post_target = df_exit_full[df_exit_full.index >= pd.Timestamp(target_candle_start)]
+                    if not post_target.empty:
+                        exit_px = float(post_target.iloc[0]['Close'])
+                        log.warning(f"Timeout on {sym}; using earliest available post-expiry close.")
                     else:
-                        exit_px = float(df_exit_full.iloc[-1]['Close'])
-                        log.warning(f"Timeout waiting for exact candle on {sym}; using latest available close.")
+                        latest_after_entry = df_exit_full[df_exit_full.index > pd.Timestamp(entry_dt_raw)]
+                        if latest_after_entry.empty:
+                            if now_utc > expected_exit_close_time + timedelta(hours=STALE_TRADE_DROP_HOURS):
+                                log.error(f"Dropping stale trade {sym} ({trade_id}): feed frozen >{STALE_TRADE_DROP_HOURS}h.")
+                                sm.remove_open_trade(trade_id)
+                            else:
+                                log.warning(f"Data feed still stale for {sym} (no bar after entry). Retrying next cycle.")
+                            continue
+                        exit_px = float(latest_after_entry.iloc[-1]['Close'])
+                        log.warning(f"Timeout on {sym}; using latest available post-entry close.")
 
-            pip_mult = 100.0 if "JPY" in sym else 10000.0
+            pip_mult = 100.0 if "JPY" in str(sym).upper() else 10000.0
             diff = exit_px - entry_px
-            pips_diff = abs(diff) * pip_mult
+            pips_abs = abs(diff) * pip_mult
 
-            if pips_diff < 0.1:
+            if pips_abs < 0.1:
                 emoji, is_win, status_text = "⚪ تعادل/لاغي", None, "_(Market Flat)_"
+                pips_display_str = "0.0"
             else:
                 is_win = (diff > 0) if dr == 'CALL' else (diff < 0)
                 emoji = "✅ صفقة رابحة" if is_win else "❌ صفقة خاسرة"
                 status_text = ""
+                display_pips = _clean_zero(pips_abs if is_win else -pips_abs)
+                pips_display_str = f"{display_pips:+.1f}"
 
             entry_gaza_str = to_gaza(actual_entry_close_time).strftime('%H:%M')
             exit_gaza_str = to_gaza(expected_exit_close_time).strftime('%H:%M')
@@ -579,18 +778,17 @@ def resolve_pending_trades(sm: StateManager):
                 f"📈 *الاتجاه:* `{dr}`\n"
                 f"⏰ *وقت الدخول:* `{actual_entry_close_time.strftime('%H:%M')} UTC` (`{entry_gaza_str}` غزة)\n"
                 f"🏁 *وقت الإغلاق (10م):* `{expected_exit_close_time.strftime('%H:%M')} UTC` (`{exit_gaza_str}` غزة)\n"
-                f"💰 *سعر الدخول:* `{entry_px:.5f}`\n"
-                f"💸 *سعر الإغلاق:* `{exit_px:.5f}`\n"
-                f"📊 *الفارق:* `{pips_diff:+.1f} نقطة (Pips)` {status_text}"
+                f"💰 *سعر الدخول:* `{format_price(entry_px, sym)}`\n"
+                f"💸 *سعر الإغلاق:* `{format_price(exit_px, sym)}`\n"
+                f"📊 *الفارق:* `{pips_display_str} نقطة (Pips)` {status_text}"
             )
 
             sent = send_telegram(result_msg)
             if not sent:
                 log.error(f"Telegram failed to send resolution for {sym} ({trade_id}). Will retry next cycle.")
-                remaining_trades.append(trade)
                 continue
 
-            sm.archive_trade({
+            sm.complete_trade_atomic(trade_id, {
                 "id": trade_id,
                 "symbol": sym,
                 "type": dr,
@@ -599,20 +797,16 @@ def resolve_pending_trades(sm: StateManager):
                 "entry_time": trade['entry_time'],
                 "exit_time": expected_exit_close_time.isoformat(),
                 "win": is_win,
-                "pips": round(float(pips_diff), 2)
+                "pips": round(float(pips_abs), 2)
             })
-            log.info(f"Trade {sym} ({trade_id}) resolved & archived: win={is_win}, pips={pips_diff:.2f}")
+            log.info(f"Trade {sym} ({trade_id}) resolved & archived atomically: win={is_win}, pips={pips_display_str}")
 
         except Exception as e:
             log.error(f"Critical Error resolving trade {trade.get('id')}: {e}", exc_info=True)
-            remaining_trades.append(trade)
-
-    sm.data["open_trades"] = remaining_trades
-    sm.save()
 
 
 # ═══════════════════════════════════════════════
-# 5. نظام التقارير والتحليل الشامل
+# 6. نظام التقارير والتحليل الشامل (بعد 22:05 ليلاً)
 # ═══════════════════════════════════════════════
 
 AR_MONTHS = {
@@ -626,29 +820,30 @@ AR_DAYS = {
 }
 
 
-def _to_utc_dt(value):
-    try:
-        d = pd.to_datetime(str(value), errors='coerce', utc=True)
-        if pd.isna(d):
-            return None
-        return d.to_pydatetime()
-    except Exception:
-        return None
+def _actual_entry_utc_dt(t: dict) -> Optional[datetime]:
+    """
+    حساب وقت الدخول الفعلي للصفقة (إغلاق شمعة الإشارة = entry_time + 5 دقائق)
+    لضمان نسب إشارات الساعة 10:00 (شمعة 09:55) إلى الساعة 10:00 وليس 09:00.
+    """
+    d = _to_utc_dt(t.get('entry_time'))
+    if d is not None:
+        return d + timedelta(minutes=CANDLE_DURATION_MINUTES)
+    return _to_utc_dt(t.get('exit_time'))
 
 
-def convert_utc_to_gaza_date(time_str) -> str:
-    d = _to_utc_dt(time_str)
+def _trade_gaza_date(t: dict) -> str:
+    d = _actual_entry_utc_dt(t)
     return to_gaza(d).strftime("%Y-%m-%d") if d else ""
 
 
-def _gaza_hour(time_str) -> int:
-    d = _to_utc_dt(time_str)
-    return to_gaza(d).hour if d else -1
+def _trade_gaza_dt(t: dict) -> Optional[datetime]:
+    d = _actual_entry_utc_dt(t)
+    return to_gaza(d) if d else None
 
 
 def _signed_pips(t: dict) -> float:
     try:
-        p = float(t.get('pips', 0.0) or 0.0)
+        p = abs(float(t.get('pips', 0.0) or 0.0))
     except (TypeError, ValueError):
         p = 0.0
     w = t.get('win')
@@ -662,7 +857,7 @@ def _stats(trades: list) -> dict:
     voids = total - wins - losses
     valid = wins + losses
     wr = (wins / valid * 100.0) if valid else 0.0
-    net = sum(_signed_pips(t) for t in trades)
+    net = _clean_zero(sum(_signed_pips(t) for t in trades))
     return {"total": total, "wins": wins, "losses": losses,
             "voids": voids, "valid": valid, "wr": wr, "net": net}
 
@@ -686,15 +881,17 @@ def _pair_analysis(trades: list) -> dict:
     for d in pm.values():
         v = d["wins"] + d["losses"]
         d["wr"] = (d["wins"] / v * 100.0) if v else 0.0
+        d["net"] = _clean_zero(d["net"])
     return pm
 
 
 def _hour_analysis(trades: list) -> dict:
     hm = {}
     for t in trades:
-        h = _gaza_hour(t.get('entry_time') or t.get('exit_time'))
-        if h < 0:
+        gdt = _trade_gaza_dt(t)
+        if gdt is None:
             continue
+        h = gdt.hour
         d = hm.setdefault(h, {"trades": 0, "wins": 0, "losses": 0, "net": 0.0})
         d["trades"] += 1
         w = t.get('win')
@@ -706,14 +903,14 @@ def _hour_analysis(trades: list) -> dict:
     for d in hm.values():
         v = d["wins"] + d["losses"]
         d["wr"] = (d["wins"] / v * 100.0) if v else 0.0
+        d["net"] = _clean_zero(d["net"])
     return hm
 
 
 def _first_trade_per_day(trades: list) -> list:
     by_day = {}
     for t in trades:
-        src = t.get('entry_time') or t.get('exit_time')
-        d = _to_utc_dt(src)
+        d = _actual_entry_utc_dt(t)
         if d is None:
             continue
         key = to_gaza(d).strftime("%Y-%m-%d")
@@ -747,7 +944,7 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
     fl = [t for _, t in picks]
     s = _stats(fl)
     mw, ml = _streaks([t.get('win') for t in fl])
-    capital = s["wins"] * RISK_PER_TRADE_USD * PAYOUT_RATE - s["losses"] * RISK_PER_TRADE_USD
+    capital = _clean_zero(s["wins"] * RISK_PER_TRADE_USD * PAYOUT_RATE - s["losses"] * RISK_PER_TRADE_USD)
 
     lines = [
         "*🎯 استراتيجية الصفقة الأولى يومياً:*",
@@ -766,9 +963,9 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
         for day, t in picks:
             w = t.get('win')
             mark = "✅" if w is True else ("❌" if w is False else "⚪")
-            hh = _gaza_hour(t.get('entry_time') or t.get('exit_time'))
-            hs = f"{hh:02d}:00" if hh >= 0 else "--:--"
-            sp = _signed_pips(t)
+            gdt = _trade_gaza_dt(t)
+            hs = gdt.strftime("%H:%M") if gdt is not None else "--:--"
+            sp = _clean_zero(_signed_pips(t))
             lines.append(
                 f"• `{day}` {hs} | `{format_pair(t.get('symbol', 'UNKNOWN'))}` | "
                 f"{t.get('type', '?')} | {mark} `{sp:+.1f}`"
@@ -779,8 +976,9 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
 
 def build_report_message(trades_list: list, report_type: str, period_name: str,
                          include_first: bool = True, show_details: bool = False) -> str:
-    header = (f"*📊 التقرير {report_type} — بوت استراتيجية الـ 5 دقائق (RSI14_25)*\n"
-              f"🗓 *الفترة:* `{period_name}`\n\n")
+    header = (f"*📊 التقرير {report_type} — بوت استراتيجية الـ 5 دقائق* (`RSI14_25`)\n"
+              f"🗓 *الفترة:* `{period_name}`\n"
+              f"🕒 *ساعات التداول:* `10:00 ص – 10:00 م` (توقيت غزة)\n\n")
 
     if not trades_list:
         return (header
@@ -839,91 +1037,152 @@ def build_report_message(trades_list: list, report_type: str, period_name: str,
     return header + body
 
 
+def _has_active_open_trade_in_period(open_trades: list, start_day: str, end_day: str, now_utc: datetime) -> bool:
+    """
+    التحقق مما إذا كانت هناك صفقة مفتوحة حديثة تنتظر الحسم ضمن نفس فترة التقرير
+    (مثلاً صفقة فُتحت الساعة 21:55 وتنتهي 22:05)، لتأجيل التقرير لدورة واحدة فقط
+    حتى تندرج الصفقة في التقرير بدقة، مع حد أقصى 45 دقيقة منعاً لأي تعليق دائم.
+    """
+    if not open_trades:
+        return False
+    for tr in open_trades:
+        try:
+            entry_dt = _to_utc_dt(tr.get("entry_time"))
+            if entry_dt is None:
+                continue
+            actual_entry = entry_dt + timedelta(minutes=CANDLE_DURATION_MINUTES)
+            expected_exit = actual_entry + timedelta(minutes=TRADE_DURATION_MINUTES)
+            if now_utc > expected_exit + timedelta(minutes=REPORT_OPEN_TRADE_DEFER_MINS):
+                continue
+            entry_day_gaza = to_gaza(actual_entry).strftime("%Y-%m-%d")
+            exit_day_gaza = to_gaza(expected_exit).strftime("%Y-%m-%d")
+            if (start_day <= exit_day_gaza <= end_day) or (start_day <= entry_day_gaza <= end_day):
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def _pending_days(last_daily: str, today_local: datetime, max_back: int = MAX_DAILY_CATCHUP) -> list:
-    today_local = _strip_tz(today_local)
-    yesterday = (today_local - timedelta(days=1)).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
+    """
+    التقرير اليومي: يصبح يوم التداول جاهزاً للتقرير بمجرد الوصول إلى الساعة 22:05 ليلاً.
+    قبل الساعة 22:05 يكون آخر يوم مكتمل هو الأمس (مع دعم تعويض الأيام الفائتة).
+    """
+    local_dt = _strip_tz(today_local)
+    today_00 = local_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    last_completed = today_00 if is_after_report_time(local_dt) else (today_00 - timedelta(days=1))
+
     start = None
-    if last_daily:
+    if last_daily and re.match(r"^\d{4}-\d{2}-\d{2}$", str(last_daily)):
         try:
             start = datetime.strptime(str(last_daily), "%Y-%m-%d") + timedelta(days=1)
         except Exception:
             start = None
     if start is None:
-        start = yesterday
-    if start > yesterday:
+        start = last_completed
+    if start > last_completed:
         return []
-    if (yesterday - start).days + 1 > max_back:
-        start = yesterday - timedelta(days=max_back - 1)
+    if (last_completed - start).days + 1 > max_back:
+        start = last_completed - timedelta(days=max_back - 1)
+
     out = []
     cur = start
-    while cur <= yesterday:
+    while cur <= last_completed:
         out.append(cur.strftime("%Y-%m-%d"))
         cur += timedelta(days=1)
     return out
 
 
 def _pending_weeks(last_weekly: str, today_local: datetime, max_back: int = MAX_WEEKLY_CATCHUP) -> list:
-    today_local = _strip_tz(today_local)
-    this_monday = (today_local - timedelta(days=today_local.weekday())).replace(
-        hour=0, minute=0, second=0, microsecond=0
+    """
+    التقرير الأسبوعي: يصبح الأسبوع جاهزاً للتقرير يوم الجمعة الساعة 22:05 ليلاً
+    (نهاية أسبوع التداول الفعلي الاثنين–الجمعة)، مع دعم تعويض الأسابيع الفائتة.
+    """
+    local_dt = _strip_tz(today_local)
+    today_00 = local_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    this_monday = today_00 - timedelta(days=today_00.weekday())
+
+    current_week_done = (
+        (today_00.weekday() == 4 and is_after_report_time(local_dt))
+        or (today_00.weekday() >= 5)
     )
-    cur = this_monday - timedelta(days=7)
+    cur = this_monday if current_week_done else (this_monday - timedelta(days=7))
 
-    def pack(d):
+    def pack(d: datetime):
         yy, wn, _ = d.isocalendar()
-        return (f"{yy}-W{wn:02d}",
-                d.strftime("%Y-%m-%d"),
-                (d + timedelta(days=6)).strftime("%Y-%m-%d"))
+        return (
+            f"{yy}-W{wn:02d}",
+            d.strftime("%Y-%m-%d"),
+            (d + timedelta(days=4)).strftime("%Y-%m-%d"),
+            (d + timedelta(days=6)).strftime("%Y-%m-%d"),
+        )
 
-    if not last_weekly:
+    valid_last = str(last_weekly) if (last_weekly and re.match(r"^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$", str(last_weekly))) else ""
+    if not valid_last:
         return [pack(cur)]
 
     out = []
     for _ in range(max_back):
-        wid, a, b = pack(cur)
-        if wid <= str(last_weekly):
+        wid, a, disp_end, query_end = pack(cur)
+        if wid <= valid_last:
             break
-        out.append((wid, a, b))
+        out.append((wid, a, disp_end, query_end))
         cur -= timedelta(days=7)
     return list(reversed(out))
 
 
 def _pending_months(last_monthly: str, today_local: datetime, max_back: int = MAX_MONTHLY_CATCHUP) -> list:
-    today_local = _strip_tz(today_local)
-    first_this = today_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    cur = first_this - timedelta(days=1)
+    """
+    التقرير الشهري: يصبح الشهر جاهزاً للتقرير في آخر يوم من الشهر الساعة 22:05 ليلاً،
+    مع دعم تعويض الأشهر الفائتة.
+    """
+    local_dt = _strip_tz(today_local)
+    today_00 = local_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    first_this = today_00.replace(day=1)
+    next_month_first = (first_this + timedelta(days=32)).replace(day=1)
+    last_day_this_month = next_month_first - timedelta(days=1)
 
-    def pack(d):
-        return (d.strftime("%Y-%m"),
-                d.replace(day=1).strftime("%Y-%m-%d"),
-                d.strftime("%Y-%m-%d"))
+    if today_00 == last_day_this_month and is_after_report_time(local_dt):
+        cur = last_day_this_month
+    else:
+        cur = first_this - timedelta(days=1)
 
-    if not last_monthly:
+    def pack(d: datetime):
+        return (
+            d.strftime("%Y-%m"),
+            d.replace(day=1).strftime("%Y-%m-%d"),
+            d.strftime("%Y-%m-%d"),
+        )
+
+    valid_last = str(last_monthly) if (last_monthly and re.match(r"^\d{4}-(0[1-9]|1[0-2])$", str(last_monthly))) else ""
+    if not valid_last:
         return [pack(cur)]
 
     out = []
     for _ in range(max_back):
         mid, a, b = pack(cur)
-        if mid <= str(last_monthly):
+        if mid <= valid_last:
             break
         out.append((mid, a, b))
         cur = cur.replace(day=1) - timedelta(days=1)
     return list(reversed(out))
 
 
-def generate_advanced_reports(sm: StateManager):
-    local_now = get_palestine_now_safe()
+def generate_advanced_reports(sm: StateManager, local_now: Optional[datetime] = None, now_utc: Optional[datetime] = None):
+    if local_now is None:
+        local_now = get_palestine_now_safe()
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
+
     history_raw = sm.data.get("trade_history", [])
+    open_trades = sm.data.get("open_trades", [])
 
     records = []
     if isinstance(history_raw, list):
         for t in history_raw:
             if not isinstance(t, dict):
                 continue
-            src = t.get('exit_time') or t.get('entry_time')
-            key = convert_utc_to_gaza_date(src)
+            key = _trade_gaza_date(t)
             if not key:
                 continue
             r = dict(t)
@@ -932,8 +1191,12 @@ def generate_advanced_reports(sm: StateManager):
 
     sent_count = 0
 
+    # 1. التقرير اليومي (بعد الساعة 22:05 ليلاً)
     for day_str in _pending_days(sm.data.get("last_daily_report", ""), local_now):
         if sent_count >= MAX_REPORTS_PER_RUN:
+            break
+        if _has_active_open_trade_in_period(open_trades, day_str, day_str, now_utc):
+            log.info(f"Deferring daily report for {day_str}: open trade still settling.")
             break
         try:
             d = datetime.strptime(day_str, "%Y-%m-%d")
@@ -951,14 +1214,18 @@ def generate_advanced_reports(sm: StateManager):
             log.error(f"Daily report error for {day_str}: {e}", exc_info=True)
             break
 
-    for wid, a, b in _pending_weeks(sm.data.get("last_weekly_report", ""), local_now):
+    # 2. التقرير الأسبوعي (الجمعة بعد الساعة 22:05 ليلاً)
+    for wid, a, disp_end, query_end in _pending_weeks(sm.data.get("last_weekly_report", ""), local_now):
         if sent_count >= MAX_REPORTS_PER_RUN:
+            break
+        if _has_active_open_trade_in_period(open_trades, a, query_end, now_utc):
+            log.info(f"Deferring weekly report for {wid}: open trade still settling.")
             break
         try:
             ds = datetime.strptime(a, "%Y-%m-%d")
-            de = datetime.strptime(b, "%Y-%m-%d")
+            de = datetime.strptime(disp_end, "%Y-%m-%d")
             wn = int(wid.split("-W")[1])
-            recs = [r for r in records if a <= r["_day"] <= b]
+            recs = [r for r in records if a <= r["_day"] <= query_end]
             name = (f"الأسبوع {wn} ({ds.day} {AR_MONTHS[ds.strftime('%m')]} – "
                     f"{de.day} {AR_MONTHS[de.strftime('%m')]} {de.year})")
             msg = build_report_message(recs, "الأسبوعي", name,
@@ -973,8 +1240,12 @@ def generate_advanced_reports(sm: StateManager):
             log.error(f"Weekly report error for {wid}: {e}", exc_info=True)
             break
 
+    # 3. التقرير الشهري (آخر يوم في الشهر بعد الساعة 22:05 ليلاً)
     for mid, a, b in _pending_months(sm.data.get("last_monthly_report", ""), local_now):
         if sent_count >= MAX_REPORTS_PER_RUN:
+            break
+        if _has_active_open_trade_in_period(open_trades, a, b, now_utc):
+            log.info(f"Deferring monthly report for {mid}: open trade still settling.")
             break
         try:
             de = datetime.strptime(b, "%Y-%m-%d")
@@ -997,13 +1268,17 @@ def generate_advanced_reports(sm: StateManager):
 
 
 # ═══════════════════════════════════════════════
-# 6. الحلقة الرئيسية
+# 7. الحلقة الرئيسية
 # ═══════════════════════════════════════════════
 
 def main():
     local_now = get_palestine_now_safe()
     log.info("=" * 60)
-    log.info(f"STARTING {BOT_NAME} | M5 -> 10m (28 Pairs | 24/5)")
+    log.info(
+        f"STARTING {BOT_NAME} | M5 -> 10m (28 Pairs | "
+        f"Hours: {TRADING_START_HOUR:02d}:00-{TRADING_END_HOUR:02d}:00 | "
+        f"Reports @ {REPORT_HOUR:02d}:{REPORT_MINUTE:02d})"
+    )
     log.info(
         f"UTC Time: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')} | "
         f"Gaza/Hebron Time: {local_now.strftime('%Y-%m-%d %H:%M:%S')}"
@@ -1017,75 +1292,108 @@ def main():
     sm = StateManager(STATE_FILE)
     sm.log_summary()
 
+    # 1. حسم أي صفقات مفتوحة دائماً (حتى لو دخل وقت الحظر الليلي أو العطلة)
     resolve_pending_trades(sm)
-    generate_advanced_reports(sm)
 
+    # تحديث التوقيت المحلي بعد الحسم لتفادي أي تأخير حول 22:00 أو 22:05
+    local_now = get_palestine_now_safe()
+
+    # 2. فحص وإرسال التقارير (اليومي/الأسبوعي/الشهري بعد الساعة 22:05)
+    generate_advanced_reports(sm, local_now=local_now)
+
+    # 3. فحص عطلة نهاية الأسبوع (السبت والأحد)
     if local_now.weekday() >= 5:
         log.info("Weekend. Skipping new signals.")
+        return
+
+    # 4. فحص الحظر الليلي (يبدأ 22:00 ليلاً وينتهي 10:00 صباحاً)
+    if is_night_ban(local_now):
+        log.info(
+            f"Night Ban Active ({TRADING_END_HOUR:02d}:00 - {TRADING_START_HOUR:02d}:00 Gaza/Hebron). "
+            f"Current local time: {local_now.strftime('%H:%M')}. Skipping new signals."
+        )
         return
 
     signals_found = 0
 
     for sym in TRADING_SYMBOLS:
-        if sm.is_frozen(sym):
+        # إعادة فحص الحظر الليلي أثناء المسح لمنع إرسال أي إشارة بعد عبور 22:00:00
+        if is_night_ban(get_palestine_now_safe()):
+            log.info("Clock crossed 22:00 Night Ban during scan. Stopping new signals immediately.")
+            break
+
+        if sm.is_frozen(sym) or sm.has_open_trade(sym):
             continue
 
-        result = analyze_market_smart(sym)
-        if result is None:
-            continue
+        try:
+            result = analyze_market_smart(sym)
+            if result is None:
+                continue
 
-        signals_found += 1
-        signal_num = sm.get_next_signal_number()
-        arrival_time_gaza = get_palestine_now_safe().strftime("%H:%M")
+            if sm.was_candle_signaled(sym, result['time']):
+                continue
 
-        arrow = "🟢 CALL (صعود)" if result['type'] == "CALL" else "🔴 PUT (هبوط)"
-        entry_close_utc = result['time'] + timedelta(minutes=CANDLE_DURATION_MINUTES)
-        expiry_utc = entry_close_utc + timedelta(minutes=TRADE_DURATION_MINUTES)
-        expiry_gaza = to_gaza(expiry_utc).strftime("%H:%M")
+            signal_num = sm.peek_next_signal_number()
+            arrival_time_gaza = get_palestine_now_safe().strftime("%H:%M")
 
-        live_px = get_live_price(sym)
-        drift_txt, drift_val = build_drift_text(live_px, result['price'], sym, result['type'])
-        if drift_val is not None:
-            log.info(f"{sym} {result['type']} | signal={result['price']:.5f} live={live_px:.5f} drift={drift_val:+.1f} pips")
-        else:
-            log.info(f"{sym} {result['type']} | live price unavailable (display only)")
+            arrow = "🟢 CALL (صعود)" if result['type'] == "CALL" else "🔴 PUT (هبوط)"
+            entry_close_utc = result['time'] + timedelta(minutes=CANDLE_DURATION_MINUTES)
+            expiry_utc = entry_close_utc + timedelta(minutes=TRADE_DURATION_MINUTES)
+            expiry_gaza = to_gaza(expiry_utc).strftime("%H:%M")
 
-        msg = (
-            f"*⚡ إشارة استراتيجية الـ 5 دقائق #{signal_num}*\n\n"
-            f"📊 *الزوج:* `{format_pair(result['symbol'])}`\n"
-            f"📈 *الاتجاه:* {arrow}\n"
-            f"💰 *سعر الإشارة (إغلاق 5m):* `{result['price']:.5f}`\n"
-            f"⚡ *السعر الآن:* {drift_txt}\n\n"
-            f"*تحليل الشروط (RSI14_25):*\n"
-            f"✅ تشبّع حاد: `RSI(14) = {result['rsi14']:.1f}`\n"
-            f"✅ سوق عرضي مناسب: `ADX(14) = {result['adx14']:.1f} < 25`\n"
-            f"✅ إغلاق خارج `BB(20, 2.0)` مع تأكيد لون الشمعة\n\n"
-            f"⏱️ *مدة الصفقة:* `10 دقائق` (شمعتين)\n"
-            f"⌛ *انتهاء الصفقة:* `{expiry_utc.strftime('%H:%M')} UTC` (`{expiry_gaza}` غزة)\n"
-            f"💰 *شرط الـ payout:* 85% فأعلى فقط\n\n"
-            f"🕒 *وقت وصول الإشارة:* {arrival_time_gaza} (غزة)\n"
-            f"📝 *الاستراتيجية:* M5 RSI14_25 | All | 10m"
-        )
+            live_px = get_live_price(sym)
+            drift_txt, drift_val = build_drift_text(live_px, result['price'], sym, result['type'])
+            if drift_val is not None:
+                log.info(
+                    f"{sym} {result['type']} | signal={format_price(result['price'], sym)} "
+                    f"live={format_price(live_px, sym)} drift={drift_val:+.1f} pips"
+                )
+            else:
+                log.info(f"{sym} {result['type']} | live price unavailable (display only)")
 
-        if send_telegram(msg):
-            sm.freeze_pair(sym, base_time=result['time'])
-            sm.add_open_trade({
-                "id": str(uuid.uuid4())[:8],
-                "symbol": result['symbol'],
-                "type": result['type'],
-                "entry_price": float(result['price']),
-                "entry_time": result['time'].isoformat(),
-                "signal_sent": True
-            })
-            log.info(f"Signal Sent & Saved to open_trades: {sym} {result['type']} (#{signal_num})")
-        else:
-            log.error(f"Failed to send signal for {sym}")
-        time.sleep(1.0)
+            msg = (
+                f"*⚡ إشارة استراتيجية الـ 5 دقائق #{signal_num}*\n\n"
+                f"📊 *الزوج:* `{format_pair(result['symbol'])}`\n"
+                f"📈 *الاتجاه:* {arrow}\n"
+                f"💰 *سعر الإشارة (إغلاق 5m):* `{format_price(result['price'], sym)}`\n"
+                f"⚡ *السعر الآن:* {drift_txt}\n\n"
+                f"*تحليل الشروط* (`RSI14_25`):\n"
+                f"✅ تشبّع حاد: `RSI(14) = {result['rsi14']:.1f}`\n"
+                f"✅ سوق عرضي مناسب: `ADX(14) = {result['adx14']:.1f} < 25`\n"
+                f"✅ إغلاق خارج `BB(20, 2.0)` مع تأكيد لون الشمعة\n\n"
+                f"⏱️ *مدة الصفقة:* `10 دقائق` (شمعتين)\n"
+                f"⌛ *انتهاء الصفقة:* `{expiry_utc.strftime('%H:%M')} UTC` (`{expiry_gaza}` غزة)\n"
+                f"💰 *شرط الـ payout:* 85% فأعلى فقط\n\n"
+                f"🕒 *وقت وصول الإشارة:* {arrival_time_gaza} (غزة)\n"
+                f"📝 *الاستراتيجية:* `M5 RSI14_25` | `10:00–22:00` | `10m`"
+            )
+
+            if send_telegram(msg):
+                signals_found += 1
+                sm.record_sent_signal(
+                    symbol=sym,
+                    base_time=result['time'],
+                    trade={
+                        "id": str(uuid.uuid4())[:8],
+                        "symbol": result['symbol'],
+                        "type": result['type'],
+                        "entry_price": float(result['price']),
+                        "entry_time": result['time'].isoformat(),
+                        "signal_sent": True
+                    },
+                    sig_num=signal_num,
+                )
+                log.info(f"Signal Sent & Saved atomically: {sym} {result['type']} (#{signal_num})")
+            else:
+                log.error(f"Failed to send signal for {sym}")
+            time.sleep(1.0)
+        except Exception as e:
+            log.error(f"Unexpected error scanning {sym}: {_mask_secret(e)}", exc_info=True)
 
     if signals_found == 0:
         log.info("No valid setups. Market quiet or filters active.")
     else:
-        log.info(f"Cycle complete. {signals_found} new signals sent.")
+        log.info(f"Cycle complete. {signals_found} new signal(s) sent.")
 
     sm.log_summary()
 
