@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURGBP=X": "2026-12-07T08:50:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "3030ccbc",
-      "symbol": "EURGBP=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.8338900208473206,
-      "entry_time": "2026-12-07T08:40:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -939,6 +927,18 @@
       "exit_time": "2026-12-07T08:30:00+00:00",
       "win": true,
       "pips": 0.3
+    },
+    {
+      "id": "3030ccbc",
+      "symbol": "EURGBP=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.8338900208473206,
+      "exit_price": 0.8338800072669983,
+      "entry_time": "2026-12-07T08:40:00+00:00",
+      "exit_time": "2026-12-07T08:50:00+00:00",
+      "win": true,
+      "pips": 0.1
     }
   ],
   "daily_counter_date": "2026-12-07",
