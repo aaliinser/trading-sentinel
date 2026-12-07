@@ -1,6 +1,18 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "EURGBP=X": "2026-12-07T08:50:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "3030ccbc",
+      "symbol": "EURGBP=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.8338900208473206,
+      "entry_time": "2026-12-07T08:40:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -930,7 +942,7 @@
     }
   ],
   "daily_counter_date": "2026-12-07",
-  "daily_signal_count": 2,
+  "daily_signal_count": 3,
   "last_daily_report": "2026-12-06",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
