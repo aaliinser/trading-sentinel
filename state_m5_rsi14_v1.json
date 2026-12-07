@@ -1,15 +1,15 @@
 {
   "frozen_pairs": {
-    "AUDUSD=X": "2026-12-07T08:25:00+00:00"
+    "USDCHF=X": "2026-12-07T08:30:00+00:00"
   },
   "open_trades": [
     {
-      "id": "916fbb51",
-      "symbol": "AUDUSD=X",
-      "type": "PUT",
+      "id": "ecdc8721",
+      "symbol": "USDCHF=X",
+      "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 0.6599788665771484,
-      "entry_time": "2026-12-07T08:15:00+00:00",
+      "entry_price": 0.8513399958610535,
+      "entry_time": "2026-12-07T08:20:00+00:00",
       "signal_sent": true
     }
   ],
@@ -915,10 +915,22 @@
       "exit_time": "2026-12-04T14:00:00+00:00",
       "win": false,
       "pips": 2.9
+    },
+    {
+      "id": "916fbb51",
+      "symbol": "AUDUSD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.6599788665771484,
+      "exit_price": 0.6603274941444397,
+      "entry_time": "2026-12-07T08:15:00+00:00",
+      "exit_time": "2026-12-07T08:25:00+00:00",
+      "win": false,
+      "pips": 3.49
     }
   ],
   "daily_counter_date": "2026-12-07",
-  "daily_signal_count": 1,
+  "daily_signal_count": 2,
   "last_daily_report": "2026-12-06",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
