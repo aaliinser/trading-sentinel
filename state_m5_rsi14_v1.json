@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURUSD=X": "2026-12-08T12:00:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "be6209a4",
-      "symbol": "EURUSD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.0841283798217773,
-      "entry_time": "2026-12-08T11:50:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -975,6 +963,18 @@
       "exit_time": "2026-12-08T08:05:00+00:00",
       "win": true,
       "pips": 3.4
+    },
+    {
+      "id": "be6209a4",
+      "symbol": "EURUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.0841283798217773,
+      "exit_price": 1.084481120109558,
+      "entry_time": "2026-12-08T11:50:00+00:00",
+      "exit_time": "2026-12-08T12:00:00+00:00",
+      "win": true,
+      "pips": 3.53
     }
   ],
   "daily_counter_date": "2026-12-08",
