@@ -1,6 +1,28 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "NZDCAD=X": "2026-12-08T14:30:00+00:00",
+    "EURJPY=X": "2026-12-08T14:30:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "81e1f8c3",
+      "symbol": "NZDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.7714099884033203,
+      "entry_time": "2026-12-08T14:20:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "f374098b",
+      "symbol": "EURJPY=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 174.49400329589844,
+      "entry_time": "2026-12-08T14:20:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1014,7 +1036,7 @@
     }
   ],
   "daily_counter_date": "2026-12-08",
-  "daily_signal_count": 5,
+  "daily_signal_count": 7,
   "last_daily_report": "2026-12-07",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
