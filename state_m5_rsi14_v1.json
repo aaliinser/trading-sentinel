@@ -1,6 +1,18 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "AUDCHF=X": "2026-12-08T08:05:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "5e676f65",
+      "symbol": "AUDCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.5619900226593018,
+      "entry_time": "2026-12-08T07:55:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -953,8 +965,8 @@
       "pips": 2.9
     }
   ],
-  "daily_counter_date": "2026-12-07",
-  "daily_signal_count": 4,
+  "daily_counter_date": "2026-12-08",
+  "daily_signal_count": 1,
   "last_daily_report": "2026-12-07",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
