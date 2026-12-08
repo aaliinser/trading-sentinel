@@ -1,15 +1,15 @@
 {
   "frozen_pairs": {
-    "NZDCAD=X": "2026-12-08T14:35:00+00:00"
+    "NZDCAD=X": "2026-12-08T14:40:00+00:00"
   },
   "open_trades": [
     {
-      "id": "06980252",
+      "id": "3139bb26",
       "symbol": "NZDCAD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 0.7717000246047974,
-      "entry_time": "2026-12-08T14:25:00+00:00",
+      "entry_price": 0.7717599868774414,
+      "entry_time": "2026-12-08T14:30:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1047,10 +1047,22 @@
       "exit_time": "2026-12-08T14:30:00+00:00",
       "win": false,
       "pips": 1.6
+    },
+    {
+      "id": "06980252",
+      "symbol": "NZDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.7717000246047974,
+      "exit_price": 0.7717599868774414,
+      "entry_time": "2026-12-08T14:25:00+00:00",
+      "exit_time": "2026-12-08T14:35:00+00:00",
+      "win": false,
+      "pips": 0.6
     }
   ],
   "daily_counter_date": "2026-12-08",
-  "daily_signal_count": 8,
+  "daily_signal_count": 9,
   "last_daily_report": "2026-12-07",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
