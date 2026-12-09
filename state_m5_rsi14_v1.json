@@ -1,15 +1,75 @@
 {
   "frozen_pairs": {
-    "CHFJPY=X": "2026-12-09T19:05:00+00:00"
+    "EURUSD=X": "2026-12-09T19:10:00+00:00",
+    "GBPUSD=X": "2026-12-09T19:10:00+00:00",
+    "AUDUSD=X": "2026-12-09T19:10:00+00:00",
+    "USDCAD=X": "2026-12-09T19:10:00+00:00",
+    "NZDUSD=X": "2026-12-09T19:10:00+00:00",
+    "CHFJPY=X": "2026-12-09T19:10:00+00:00",
+    "NZDJPY=X": "2026-12-09T19:10:00+00:00"
   },
   "open_trades": [
     {
-      "id": "44a01d5f",
+      "id": "86f0adeb",
+      "symbol": "EURUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.0840108394622803,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "07c3e478",
+      "symbol": "GBPUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.300153374671936,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "21781f0b",
+      "symbol": "AUDUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.6575486660003662,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "722c34ba",
+      "symbol": "USDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.4334100484848022,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "31a18f9c",
+      "symbol": "NZDUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.5408914089202881,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "19154b40",
       "symbol": "CHFJPY=X",
       "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 188.302001953125,
-      "entry_time": "2026-12-09T18:55:00+00:00",
+      "entry_price": 188.29100036621094,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "cd39a806",
+      "symbol": "NZDJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 87.33899688720703,
+      "entry_time": "2026-12-09T19:00:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1167,10 +1227,22 @@
       "exit_time": "2026-12-09T15:05:00+00:00",
       "win": false,
       "pips": 1.3
+    },
+    {
+      "id": "44a01d5f",
+      "symbol": "CHFJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 188.302001953125,
+      "exit_price": 188.29100036621094,
+      "entry_time": "2026-12-09T18:55:00+00:00",
+      "exit_time": "2026-12-09T19:05:00+00:00",
+      "win": false,
+      "pips": 1.1
     }
   ],
   "daily_counter_date": "2026-12-09",
-  "daily_signal_count": 8,
+  "daily_signal_count": 15,
   "last_daily_report": "2026-12-08",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
