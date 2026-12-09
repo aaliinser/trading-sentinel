@@ -1,75 +1,75 @@
 {
   "frozen_pairs": {
-    "EURUSD=X": "2026-12-09T19:10:00+00:00",
-    "GBPUSD=X": "2026-12-09T19:10:00+00:00",
-    "AUDUSD=X": "2026-12-09T19:10:00+00:00",
-    "USDCAD=X": "2026-12-09T19:10:00+00:00",
-    "NZDUSD=X": "2026-12-09T19:10:00+00:00",
-    "CHFJPY=X": "2026-12-09T19:10:00+00:00",
-    "NZDJPY=X": "2026-12-09T19:10:00+00:00"
+    "USDCAD=X": "2026-12-09T19:15:00+00:00",
+    "NZDUSD=X": "2026-12-09T19:15:00+00:00",
+    "AUDCAD=X": "2026-12-09T19:15:00+00:00",
+    "EURJPY=X": "2026-12-09T19:15:00+00:00",
+    "GBPJPY=X": "2026-12-09T19:15:00+00:00",
+    "AUDJPY=X": "2026-12-09T19:15:00+00:00",
+    "CHFJPY=X": "2026-12-09T19:15:00+00:00"
   },
   "open_trades": [
     {
-      "id": "86f0adeb",
-      "symbol": "EURUSD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.0840108394622803,
-      "entry_time": "2026-12-09T19:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "07c3e478",
-      "symbol": "GBPUSD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.300153374671936,
-      "entry_time": "2026-12-09T19:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "21781f0b",
-      "symbol": "AUDUSD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 0.6575486660003662,
-      "entry_time": "2026-12-09T19:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "722c34ba",
+      "id": "14e68e1b",
       "symbol": "USDCAD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.4334100484848022,
-      "entry_time": "2026-12-09T19:00:00+00:00",
+      "entry_price": 1.4338200092315674,
+      "entry_time": "2026-12-09T19:05:00+00:00",
       "signal_sent": true
     },
     {
-      "id": "31a18f9c",
+      "id": "b8c44f29",
       "symbol": "NZDUSD=X",
       "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 0.5408914089202881,
-      "entry_time": "2026-12-09T19:00:00+00:00",
+      "entry_price": 0.5401901602745056,
+      "entry_time": "2026-12-09T19:05:00+00:00",
       "signal_sent": true
     },
     {
-      "id": "19154b40",
+      "id": "7d395e30",
+      "symbol": "AUDCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.941070020198822,
+      "entry_time": "2026-12-09T19:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "941bf22d",
+      "symbol": "EURJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 174.92799377441406,
+      "entry_time": "2026-12-09T19:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "49200ef5",
+      "symbol": "GBPJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 209.80999755859375,
+      "entry_time": "2026-12-09T19:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "f047ceac",
+      "symbol": "AUDJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 106.052001953125,
+      "entry_time": "2026-12-09T19:05:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "255116df",
       "symbol": "CHFJPY=X",
       "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 188.29100036621094,
-      "entry_time": "2026-12-09T19:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "cd39a806",
-      "symbol": "NZDJPY=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 87.33899688720703,
-      "entry_time": "2026-12-09T19:00:00+00:00",
+      "entry_price": 188.14700317382812,
+      "entry_time": "2026-12-09T19:05:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1239,10 +1239,94 @@
       "exit_time": "2026-12-09T19:05:00+00:00",
       "win": false,
       "pips": 1.1
+    },
+    {
+      "id": "86f0adeb",
+      "symbol": "EURUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.0840108394622803,
+      "exit_price": 1.0833063125610352,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 7.05
+    },
+    {
+      "id": "07c3e478",
+      "symbol": "GBPUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.300153374671936,
+      "exit_price": 1.2990050315856934,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 11.48
+    },
+    {
+      "id": "21781f0b",
+      "symbol": "AUDUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.6575486660003662,
+      "exit_price": 0.656555712223053,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 9.93
+    },
+    {
+      "id": "722c34ba",
+      "symbol": "USDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.4334100484848022,
+      "exit_price": 1.4338200092315674,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 4.1
+    },
+    {
+      "id": "31a18f9c",
+      "symbol": "NZDUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.5408914089202881,
+      "exit_price": 0.5401901602745056,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 7.01
+    },
+    {
+      "id": "19154b40",
+      "symbol": "CHFJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 188.29100036621094,
+      "exit_price": 188.14700317382812,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 14.4
+    },
+    {
+      "id": "cd39a806",
+      "symbol": "NZDJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 87.33899688720703,
+      "exit_price": 87.23699951171875,
+      "entry_time": "2026-12-09T19:00:00+00:00",
+      "exit_time": "2026-12-09T19:10:00+00:00",
+      "win": false,
+      "pips": 10.2
     }
   ],
   "daily_counter_date": "2026-12-09",
-  "daily_signal_count": 15,
+  "daily_signal_count": 22,
   "last_daily_report": "2026-12-08",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
