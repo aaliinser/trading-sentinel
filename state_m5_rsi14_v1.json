@@ -1,28 +1,6 @@
 {
-  "frozen_pairs": {
-    "AUDCAD=X": "2026-12-09T15:05:00+00:00",
-    "NZDCAD=X": "2026-12-09T15:05:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "e98b0dc2",
-      "symbol": "AUDCAD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.9426400065422058,
-      "entry_time": "2026-12-09T14:55:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "18dd7910",
-      "symbol": "NZDCAD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.7761300206184387,
-      "entry_time": "2026-12-09T14:55:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1153,6 +1131,30 @@
       "exit_time": "2026-12-09T15:00:00+00:00",
       "win": false,
       "pips": 4.8
+    },
+    {
+      "id": "e98b0dc2",
+      "symbol": "AUDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9426400065422058,
+      "exit_price": 0.9426699876785278,
+      "entry_time": "2026-12-09T14:55:00+00:00",
+      "exit_time": "2026-12-09T15:05:00+00:00",
+      "win": false,
+      "pips": 0.3
+    },
+    {
+      "id": "18dd7910",
+      "symbol": "NZDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.7761300206184387,
+      "exit_price": 0.7762600183486938,
+      "entry_time": "2026-12-09T14:55:00+00:00",
+      "exit_time": "2026-12-09T15:05:00+00:00",
+      "win": false,
+      "pips": 1.3
     }
   ],
   "daily_counter_date": "2026-12-09",
