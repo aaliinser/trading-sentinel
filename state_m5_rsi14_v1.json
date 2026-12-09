@@ -1,25 +1,25 @@
 {
   "frozen_pairs": {
-    "EURAUD=X": "2026-12-09T19:25:00+00:00",
-    "GBPAUD=X": "2026-12-09T19:25:00+00:00"
+    "GBPAUD=X": "2026-12-09T19:30:00+00:00",
+    "GBPNZD=X": "2026-12-09T19:30:00+00:00"
   },
   "open_trades": [
     {
-      "id": "31eeb0e4",
-      "symbol": "EURAUD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 1.6507999897003174,
-      "entry_time": "2026-12-09T19:15:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "c608b3f5",
+      "id": "7bd98226",
       "symbol": "GBPAUD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.9800399541854858,
-      "entry_time": "2026-12-09T19:15:00+00:00",
+      "entry_price": 1.9806499481201172,
+      "entry_time": "2026-12-09T19:20:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "0eb51c4b",
+      "symbol": "GBPNZD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 2.406169891357422,
+      "entry_time": "2026-12-09T19:20:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1417,10 +1417,34 @@
       "exit_time": "2026-12-09T19:20:00+00:00",
       "win": true,
       "pips": 8.4
+    },
+    {
+      "id": "31eeb0e4",
+      "symbol": "EURAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.6507999897003174,
+      "exit_price": 1.6512800455093384,
+      "entry_time": "2026-12-09T19:15:00+00:00",
+      "exit_time": "2026-12-09T19:25:00+00:00",
+      "win": false,
+      "pips": 4.8
+    },
+    {
+      "id": "c608b3f5",
+      "symbol": "GBPAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.9800399541854858,
+      "exit_price": 1.9806499481201172,
+      "entry_time": "2026-12-09T19:15:00+00:00",
+      "exit_time": "2026-12-09T19:25:00+00:00",
+      "win": false,
+      "pips": 6.1
     }
   ],
   "daily_counter_date": "2026-12-09",
-  "daily_signal_count": 29,
+  "daily_signal_count": 31,
   "last_daily_report": "2026-12-08",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
