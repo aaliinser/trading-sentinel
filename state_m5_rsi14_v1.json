@@ -1,55 +1,25 @@
 {
   "frozen_pairs": {
-    "GBPAUD=X": "2026-12-09T19:20:00+00:00",
-    "AUDCAD=X": "2026-12-09T19:20:00+00:00",
-    "GBPJPY=X": "2026-12-09T19:20:00+00:00",
-    "AUDJPY=X": "2026-12-09T19:20:00+00:00",
-    "CHFJPY=X": "2026-12-09T19:20:00+00:00"
+    "EURAUD=X": "2026-12-09T19:25:00+00:00",
+    "GBPAUD=X": "2026-12-09T19:25:00+00:00"
   },
   "open_trades": [
     {
-      "id": "c7eb7c1e",
+      "id": "31eeb0e4",
+      "symbol": "EURAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.6507999897003174,
+      "entry_time": "2026-12-09T19:15:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "c608b3f5",
       "symbol": "GBPAUD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.9793299436569214,
-      "entry_time": "2026-12-09T19:10:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "86b6aec1",
-      "symbol": "AUDCAD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 0.940280020236969,
-      "entry_time": "2026-12-09T19:10:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "656aae0a",
-      "symbol": "GBPJPY=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 209.68499755859375,
-      "entry_time": "2026-12-09T19:10:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "edcbefd5",
-      "symbol": "AUDJPY=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 105.93000030517578,
-      "entry_time": "2026-12-09T19:10:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "36f21489",
-      "symbol": "CHFJPY=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 188.1230010986328,
-      "entry_time": "2026-12-09T19:10:00+00:00",
+      "entry_price": 1.9800399541854858,
+      "entry_time": "2026-12-09T19:15:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1387,10 +1357,70 @@
       "exit_time": "2026-12-09T19:15:00+00:00",
       "win": false,
       "pips": 2.4
+    },
+    {
+      "id": "c7eb7c1e",
+      "symbol": "GBPAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.9793299436569214,
+      "exit_price": 1.9800399541854858,
+      "entry_time": "2026-12-09T19:10:00+00:00",
+      "exit_time": "2026-12-09T19:20:00+00:00",
+      "win": false,
+      "pips": 7.1
+    },
+    {
+      "id": "86b6aec1",
+      "symbol": "AUDCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.940280020236969,
+      "exit_price": 0.9402599930763245,
+      "entry_time": "2026-12-09T19:10:00+00:00",
+      "exit_time": "2026-12-09T19:20:00+00:00",
+      "win": false,
+      "pips": 0.2
+    },
+    {
+      "id": "656aae0a",
+      "symbol": "GBPJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 209.68499755859375,
+      "exit_price": 209.73300170898438,
+      "entry_time": "2026-12-09T19:10:00+00:00",
+      "exit_time": "2026-12-09T19:20:00+00:00",
+      "win": true,
+      "pips": 4.8
+    },
+    {
+      "id": "edcbefd5",
+      "symbol": "AUDJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 105.93000030517578,
+      "exit_price": 105.9229965209961,
+      "entry_time": "2026-12-09T19:10:00+00:00",
+      "exit_time": "2026-12-09T19:20:00+00:00",
+      "win": false,
+      "pips": 0.7
+    },
+    {
+      "id": "36f21489",
+      "symbol": "CHFJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 188.1230010986328,
+      "exit_price": 188.20700073242188,
+      "entry_time": "2026-12-09T19:10:00+00:00",
+      "exit_time": "2026-12-09T19:20:00+00:00",
+      "win": true,
+      "pips": 8.4
     }
   ],
   "daily_counter_date": "2026-12-09",
-  "daily_signal_count": 27,
+  "daily_signal_count": 29,
   "last_daily_report": "2026-12-08",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
