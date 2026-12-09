@@ -1,6 +1,28 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "GBPCAD=X": "2026-12-09T14:55:00+00:00",
+    "AUDCAD=X": "2026-12-09T14:55:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "a45c6ea2",
+      "symbol": "GBPCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.8629499673843384,
+      "entry_time": "2026-12-09T14:45:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "5181f985",
+      "symbol": "AUDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9417700171470642,
+      "entry_time": "2026-12-09T14:45:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1073,8 +1095,8 @@
       "pips": 2.4
     }
   ],
-  "daily_counter_date": "2026-12-08",
-  "daily_signal_count": 10,
+  "daily_counter_date": "2026-12-09",
+  "daily_signal_count": 2,
   "last_daily_report": "2026-12-08",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
