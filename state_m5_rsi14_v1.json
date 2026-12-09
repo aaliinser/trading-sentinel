@@ -1,35 +1,25 @@
 {
   "frozen_pairs": {
-    "GBPCAD=X": "2026-12-09T15:00:00+00:00",
-    "AUDCAD=X": "2026-12-09T15:00:00+00:00",
-    "NZDCAD=X": "2026-12-09T15:00:00+00:00"
+    "AUDCAD=X": "2026-12-09T15:05:00+00:00",
+    "NZDCAD=X": "2026-12-09T15:05:00+00:00"
   },
   "open_trades": [
     {
-      "id": "2635aa68",
-      "symbol": "GBPCAD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 1.8637200593948364,
-      "entry_time": "2026-12-09T14:50:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "d7edab6a",
+      "id": "e98b0dc2",
       "symbol": "AUDCAD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 0.9423199892044067,
-      "entry_time": "2026-12-09T14:50:00+00:00",
+      "entry_price": 0.9426400065422058,
+      "entry_time": "2026-12-09T14:55:00+00:00",
       "signal_sent": true
     },
     {
-      "id": "1a8753ba",
+      "id": "18dd7910",
       "symbol": "NZDCAD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 0.7756500244140625,
-      "entry_time": "2026-12-09T14:50:00+00:00",
+      "entry_price": 0.7761300206184387,
+      "entry_time": "2026-12-09T14:55:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1127,10 +1117,46 @@
       "exit_time": "2026-12-09T14:55:00+00:00",
       "win": false,
       "pips": 5.5
+    },
+    {
+      "id": "2635aa68",
+      "symbol": "GBPCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.8637200593948364,
+      "exit_price": 1.8634400367736816,
+      "entry_time": "2026-12-09T14:50:00+00:00",
+      "exit_time": "2026-12-09T15:00:00+00:00",
+      "win": true,
+      "pips": 2.8
+    },
+    {
+      "id": "d7edab6a",
+      "symbol": "AUDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9423199892044067,
+      "exit_price": 0.9426400065422058,
+      "entry_time": "2026-12-09T14:50:00+00:00",
+      "exit_time": "2026-12-09T15:00:00+00:00",
+      "win": false,
+      "pips": 3.2
+    },
+    {
+      "id": "1a8753ba",
+      "symbol": "NZDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.7756500244140625,
+      "exit_price": 0.7761300206184387,
+      "entry_time": "2026-12-09T14:50:00+00:00",
+      "exit_time": "2026-12-09T15:00:00+00:00",
+      "win": false,
+      "pips": 4.8
     }
   ],
   "daily_counter_date": "2026-12-09",
-  "daily_signal_count": 5,
+  "daily_signal_count": 7,
   "last_daily_report": "2026-12-08",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
