@@ -1,25 +1,15 @@
 {
   "frozen_pairs": {
-    "EURCHF=X": "2026-12-10T08:45:00+00:00",
-    "CADCHF=X": "2026-12-10T08:45:00+00:00"
+    "CADCHF=X": "2026-12-10T08:50:00+00:00"
   },
   "open_trades": [
     {
-      "id": "5bde8415",
-      "symbol": "EURCHF=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.9299499988555908,
-      "entry_time": "2026-12-10T08:35:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "255600a7",
+      "id": "f7f66ea2",
       "symbol": "CADCHF=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 0.5982099771499634,
-      "entry_time": "2026-12-10T08:35:00+00:00",
+      "entry_price": 0.5982199907302856,
+      "entry_time": "2026-12-10T08:40:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1513,10 +1503,34 @@
       "exit_time": "2026-12-10T08:25:00+00:00",
       "win": true,
       "pips": 12.8
+    },
+    {
+      "id": "5bde8415",
+      "symbol": "EURCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9299499988555908,
+      "exit_price": 0.9297299981117249,
+      "entry_time": "2026-12-10T08:35:00+00:00",
+      "exit_time": "2026-12-10T08:45:00+00:00",
+      "win": true,
+      "pips": 2.2
+    },
+    {
+      "id": "255600a7",
+      "symbol": "CADCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.5982099771499634,
+      "exit_price": 0.5982199907302856,
+      "entry_time": "2026-12-10T08:35:00+00:00",
+      "exit_time": "2026-12-10T08:45:00+00:00",
+      "win": false,
+      "pips": 0.1
     }
   ],
   "daily_counter_date": "2026-12-10",
-  "daily_signal_count": 4,
+  "daily_signal_count": 5,
   "last_daily_report": "2026-12-09",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
