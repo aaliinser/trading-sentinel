@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "USDCAD=X": "2026-12-10T08:15:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "601bf581",
-      "symbol": "USDCAD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 1.433019995689392,
-      "entry_time": "2026-12-10T08:05:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1479,6 +1467,18 @@
       "exit_time": "2026-12-09T19:35:00+00:00",
       "win": true,
       "pips": 12.3
+    },
+    {
+      "id": "601bf581",
+      "symbol": "USDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.433019995689392,
+      "exit_price": 1.4334399700164795,
+      "entry_time": "2026-12-10T08:05:00+00:00",
+      "exit_time": "2026-12-10T08:15:00+00:00",
+      "win": false,
+      "pips": 4.2
     }
   ],
   "daily_counter_date": "2026-12-10",
