@@ -1,6 +1,18 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "USDCAD=X": "2026-12-10T08:15:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "601bf581",
+      "symbol": "USDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.433019995689392,
+      "entry_time": "2026-12-10T08:05:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1469,8 +1481,8 @@
       "pips": 12.3
     }
   ],
-  "daily_counter_date": "2026-12-09",
-  "daily_signal_count": 33,
+  "daily_counter_date": "2026-12-10",
+  "daily_signal_count": 1,
   "last_daily_report": "2026-12-09",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
