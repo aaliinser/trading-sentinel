@@ -1,6 +1,28 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "EURCHF=X": "2026-12-10T08:45:00+00:00",
+    "CADCHF=X": "2026-12-10T08:45:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "5bde8415",
+      "symbol": "EURCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9299499988555908,
+      "entry_time": "2026-12-10T08:35:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "255600a7",
+      "symbol": "CADCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.5982099771499634,
+      "entry_time": "2026-12-10T08:35:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1494,7 +1516,7 @@
     }
   ],
   "daily_counter_date": "2026-12-10",
-  "daily_signal_count": 2,
+  "daily_signal_count": 4,
   "last_daily_report": "2026-12-09",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
