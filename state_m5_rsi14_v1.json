@@ -1,15 +1,25 @@
 {
   "frozen_pairs": {
-    "GBPAUD=X": "2026-12-10T16:40:00+00:00"
+    "EURAUD=X": "2026-12-10T16:45:00+00:00",
+    "GBPAUD=X": "2026-12-10T16:45:00+00:00"
   },
   "open_trades": [
     {
-      "id": "4c6bc756",
+      "id": "3fc9b203",
+      "symbol": "EURAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.6548700332641602,
+      "entry_time": "2026-12-10T16:35:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "c457d63f",
       "symbol": "GBPAUD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.9842100143432617,
-      "entry_time": "2026-12-10T16:30:00+00:00",
+      "entry_price": 1.9844499826431274,
+      "entry_time": "2026-12-10T16:35:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1587,10 +1597,22 @@
       "exit_time": "2026-12-10T15:25:00+00:00",
       "win": true,
       "pips": 0.4
+    },
+    {
+      "id": "4c6bc756",
+      "symbol": "GBPAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.9842100143432617,
+      "exit_price": 1.9844499826431274,
+      "entry_time": "2026-12-10T16:30:00+00:00",
+      "exit_time": "2026-12-10T16:40:00+00:00",
+      "win": false,
+      "pips": 2.4
     }
   ],
   "daily_counter_date": "2026-12-10",
-  "daily_signal_count": 10,
+  "daily_signal_count": 12,
   "last_daily_report": "2026-12-09",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
