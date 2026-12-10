@@ -1,15 +1,15 @@
 {
   "frozen_pairs": {
-    "EURCAD=X": "2026-12-10T19:40:00+00:00"
+    "EURCAD=X": "2026-12-10T19:45:00+00:00"
   },
   "open_trades": [
     {
-      "id": "227b50ac",
+      "id": "751a6262",
       "symbol": "EURCAD=X",
       "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 1.5507299900054932,
-      "entry_time": "2026-12-10T19:30:00+00:00",
+      "entry_price": 1.5504599809646606,
+      "entry_time": "2026-12-10T19:35:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1659,10 +1659,22 @@
       "exit_time": "2026-12-10T16:50:00+00:00",
       "win": true,
       "pips": 2.8
+    },
+    {
+      "id": "227b50ac",
+      "symbol": "EURCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.5507299900054932,
+      "exit_price": 1.5504599809646606,
+      "entry_time": "2026-12-10T19:30:00+00:00",
+      "exit_time": "2026-12-10T19:40:00+00:00",
+      "win": false,
+      "pips": 2.7
     }
   ],
   "daily_counter_date": "2026-12-10",
-  "daily_signal_count": 16,
+  "daily_signal_count": 17,
   "last_daily_report": "2026-12-09",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
