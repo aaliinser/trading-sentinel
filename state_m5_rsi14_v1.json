@@ -1,25 +1,35 @@
 {
   "frozen_pairs": {
-    "EURAUD=X": "2026-12-10T16:45:00+00:00",
-    "GBPAUD=X": "2026-12-10T16:45:00+00:00"
+    "EURAUD=X": "2026-12-10T16:50:00+00:00",
+    "GBPAUD=X": "2026-12-10T16:50:00+00:00",
+    "AUDJPY=X": "2026-12-10T16:50:00+00:00"
   },
   "open_trades": [
     {
-      "id": "3fc9b203",
+      "id": "96a0d517",
       "symbol": "EURAUD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.6548700332641602,
-      "entry_time": "2026-12-10T16:35:00+00:00",
+      "entry_price": 1.6557600498199463,
+      "entry_time": "2026-12-10T16:40:00+00:00",
       "signal_sent": true
     },
     {
-      "id": "c457d63f",
+      "id": "5690f320",
       "symbol": "GBPAUD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.9844499826431274,
-      "entry_time": "2026-12-10T16:35:00+00:00",
+      "entry_price": 1.985260009765625,
+      "entry_time": "2026-12-10T16:40:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "5b1c1614",
+      "symbol": "AUDJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 105.2760009765625,
+      "entry_time": "2026-12-10T16:40:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1609,10 +1619,34 @@
       "exit_time": "2026-12-10T16:40:00+00:00",
       "win": false,
       "pips": 2.4
+    },
+    {
+      "id": "3fc9b203",
+      "symbol": "EURAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.6548700332641602,
+      "exit_price": 1.6557600498199463,
+      "entry_time": "2026-12-10T16:35:00+00:00",
+      "exit_time": "2026-12-10T16:45:00+00:00",
+      "win": false,
+      "pips": 8.9
+    },
+    {
+      "id": "c457d63f",
+      "symbol": "GBPAUD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.9844499826431274,
+      "exit_price": 1.985260009765625,
+      "entry_time": "2026-12-10T16:35:00+00:00",
+      "exit_time": "2026-12-10T16:45:00+00:00",
+      "win": false,
+      "pips": 8.1
     }
   ],
   "daily_counter_date": "2026-12-10",
-  "daily_signal_count": 12,
+  "daily_signal_count": 15,
   "last_daily_report": "2026-12-09",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
