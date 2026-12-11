@@ -1,15 +1,25 @@
 {
   "frozen_pairs": {
-    "AUDNZD=X": "2026-12-11T08:05:00+00:00"
+    "EURGBP=X": "2026-12-11T08:10:00+00:00",
+    "EURCHF=X": "2026-12-11T08:10:00+00:00"
   },
   "open_trades": [
     {
-      "id": "d2733f49",
-      "symbol": "AUDNZD=X",
+      "id": "959bda03",
+      "symbol": "EURGBP=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.835349977016449,
+      "entry_time": "2026-12-11T08:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "19419531",
+      "symbol": "EURCHF=X",
       "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 1.2101800441741943,
-      "entry_time": "2026-12-11T07:55:00+00:00",
+      "entry_price": 0.9293000102043152,
+      "entry_time": "2026-12-11T08:00:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1683,10 +1693,22 @@
       "exit_time": "2026-12-10T19:45:00+00:00",
       "win": true,
       "pips": 3.7
+    },
+    {
+      "id": "d2733f49",
+      "symbol": "AUDNZD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.2101800441741943,
+      "exit_price": 1.2109899520874023,
+      "entry_time": "2026-12-11T07:55:00+00:00",
+      "exit_time": "2026-12-11T08:05:00+00:00",
+      "win": true,
+      "pips": 8.1
     }
   ],
   "daily_counter_date": "2026-12-11",
-  "daily_signal_count": 1,
+  "daily_signal_count": 3,
   "last_daily_report": "2026-12-10",
   "last_weekly_report": "2026-W49",
   "last_monthly_report": "2026-11"
