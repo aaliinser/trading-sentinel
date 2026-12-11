@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "NZDUSD=X": "2026-12-11T15:05:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "280f9b5e",
-      "symbol": "NZDUSD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 0.5376633405685425,
-      "entry_time": "2026-12-11T14:55:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1803,6 +1791,18 @@
       "exit_time": "2026-12-11T15:00:00+00:00",
       "win": false,
       "pips": 2.31
+    },
+    {
+      "id": "280f9b5e",
+      "symbol": "NZDUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.5376633405685425,
+      "exit_price": 0.5377211570739746,
+      "entry_time": "2026-12-11T14:55:00+00:00",
+      "exit_time": "2026-12-11T15:05:00+00:00",
+      "win": true,
+      "pips": 0.58
     }
   ],
   "daily_counter_date": "2026-12-11",
