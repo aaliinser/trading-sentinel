@@ -1,0 +1,53 @@
+name: Traditional FX Strategy Hunt (H1 2Y)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: traditional-fx-hunt
+  cancel-in-progress: true
+
+jobs:
+  fx-hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-fx-hunt-py311-v1
+
+      - name: Install Dependencies
+        run: |
+          pip install --disable-pip-version-check --no-warn-script-location pandas numpy yfinance tzdata
+
+      - name: Clean Hidden Chars & Run FX Strategy Hunt
+        env:
+          PYTHONUNBUFFERED: "1"
+          TZ: "Asia/Hebron"
+        run: |
+          python -c "p='hunt_traditional_fx.py'; orig=open(p,encoding='utf-8').read(); s=orig.replace('\u00a0',' ').replace('\u200b','').replace('\ufeff',''); (open(p,'w',encoding='utf-8').write(s) if s!=orig else None)"
+          python hunt_traditional_fx.py | tee fx-hunt-output.txt
+
+      - name: Publish Summary
+        if: always()
+        run: |
+          {
+            echo '## Traditional FX Strategy Hunt Summary'
+            echo
+            echo '```text'
+            tail -n 30 fx-hunt-output.txt 2>/dev/null || echo "No output generated."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
