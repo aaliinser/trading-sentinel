@@ -1,0 +1,53 @@
+name: Validate PIN_BAR Candidates (28 Pairs)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: validate-pinbar-28pairs
+  cancel-in-progress: true
+
+jobs:
+  validate-pinbar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-pinbar28-py311-v1
+
+      - name: Install Dependencies
+        run: |
+          pip install --disable-pip-version-check --no-warn-script-location pandas numpy yfinance tzdata
+
+      - name: Clean Hidden Chars & Run Validation
+        env:
+          PYTHONUNBUFFERED: "1"
+          TZ: "Asia/Hebron"
+        run: |
+          python -c "p='validate_pinbar_28pairs.py'; orig=open(p,encoding='utf-8').read(); s=orig.replace('\u00a0',' ').replace('\u200b','').replace('\ufeff',''); (open(p,'w',encoding='utf-8').write(s) if s!=orig else None)"
+          python validate_pinbar_28pairs.py | tee pinbar-28pairs-output.txt
+
+      - name: Publish Summary
+        if: always()
+        run: |
+          {
+            echo '## PIN_BAR 28-Pair Validation Summary'
+            echo
+            echo '```text'
+            tail -n 30 pinbar-28pairs-output.txt 2>/dev/null || echo "No output generated."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
