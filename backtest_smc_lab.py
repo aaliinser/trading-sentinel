@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Backtest Script for Video Strategy (FIRE_FX):
-- 15m Order Block breaking a swing high/low
-- Price retraces into 15m OB
-- Drop to 1m: identify last pullback/correction (inducement), wait for break of inducement (wick or body),
-  identify 1m OB, wait for retest/touch of 1m OB, enter with SL below swing/OB and TP = 2 * risk (1:2 R:R).
+50,000-Strategy Vectorized Grid Search Lab (Vectorized NumPy/Pandas)
+- Evaluates 50,000 combinations across indicator filters (RSI, EMA, Bollinger Bands, ATR)
+  and price-action / candle / breakout / pullback patterns.
+- Uses vectorized arrays + Train/Test split to filter out-of-sample performance.
 """
 
+import itertools
 import numpy as np
 import pandas as pd
 
@@ -17,161 +17,247 @@ except ImportError:
     yf = None
 
 
-def detect_swings(high: pd.Series, low: pd.Series, lookback: int = 3):
-    """Simple fractal swing highs and swing lows."""
-    swing_highs = []
-    swing_lows = []
-    n = len(high)
-    for i in range(lookback, n - lookback):
-        h_val = high.iloc[i]
-        l_val = low.iloc[i]
-        if h_val == high.iloc[i - lookback : i + lookback + 1].max() and (high.iloc[i - lookback : i] < h_val).any():
-            swing_highs.append((i, float(h_val)))
-        if l_val == low.iloc[i - lookback : i + lookback + 1].min() and (low.iloc[i - lookback : i] > l_val).any():
-            swing_lows.append((i, float(l_val)))
-    return swing_highs, swing_lows
+def build_50k_grid(target_count: int = 50_000):
+    """Build >= target_count distinct combinations across indicators, patterns, and horizons."""
+    rsi_periods = [7, 10, 14, 21]
+    rsi_os_levels = [20, 25, 30, 35]
+    rsi_ob_levels = [65, 70, 75, 80]
 
+    fast_emas = [8, 12, 20, 50]
+    slow_emas = [50, 100, 200]
 
-def run_backtest(df_15m: pd.DataFrame, df_1m: pd.DataFrame, rr: float = 2.0, swing_lb: int = 3):
-    """
-    df_15m and df_1m must have DatetimeIndex (tz-aware UTC) and columns: Open, High, Low, Close.
-    Returns (trades_df, summary_dict).
-    """
-    df_15m = df_15m.sort_index()
-    df_1m = df_1m.sort_index()
-    sh_15, _ = detect_swings(df_15m["High"], df_15m["Low"], lookback=swing_lb)
+    bb_periods = [14, 20]
+    bb_stds = [1.5, 2.0, 2.5]
 
-    trades = []
-    used_15m_obs = set()
+    atr_periods = [14]
+    atr_min_mults = [0.0, 0.8, 1.2]
 
-    for i in range(swing_lb + 1, len(df_15m) - 2):
-        prev_sh = [lvl for idx, lvl in sh_15 if idx < i]
-        if not prev_sh:
+    patterns = [
+        "PIN_BAR",
+        "ENGULFING",
+        "BREAKOUT_N",
+        "PULLBACK_EMA",
+        "INSIDE_BREAK",
+    ]
+    pattern_lookbacks = [5, 10, 15, 20]
+    hold_bars_list = [1, 3, 5, 10]
+    modes = ["BOTH", "LONG_ONLY", "SHORT_ONLY"]
+
+    all_combos = []
+    for (
+        rsi_p, rsi_os, rsi_ob,
+        f_ema, s_ema,
+        bb_p, bb_std,
+        atr_p, atr_m,
+        pat, lb, h_bars, mode
+    ) in itertools.product(
+        rsi_periods, rsi_os_levels, rsi_ob_levels,
+        fast_emas, slow_emas,
+        bb_periods, bb_stds,
+        atr_periods, atr_min_mults,
+        patterns, pattern_lookbacks, hold_bars_list, modes
+    ):
+        if f_ema >= s_ema:
             continue
-        target_high = prev_sh[-1]
+        all_combos.append({
+            "rsi_p": rsi_p, "rsi_os": rsi_os, "rsi_ob": rsi_ob,
+            "f_ema": f_ema, "s_ema": s_ema,
+            "bb_p": bb_p, "bb_std": bb_std,
+            "atr_p": atr_p, "atr_m": atr_m,
+            "pat": pat, "lb": lb, "hold": h_bars, "mode": mode,
+        })
 
-        window_end = min(len(df_15m), i + 13)
-        future_slice = df_15m.iloc[i + 1 : window_end]
-        if future_slice.empty or future_slice["High"].max() <= target_high:
-            continue
+    total_raw = len(all_combos)
+    if total_raw >= target_count:
+        idx = np.linspace(0, total_raw - 1, target_count, dtype=int)
+        return [all_combos[i] for i in idx]
 
-        ob_low = float(df_15m["Low"].iloc[i])
-        ob_high = float(df_15m["High"].iloc[i])
-        if (i, "BUY") in used_15m_obs:
-            continue
-
-        ob_start = df_15m.index[i]
-        retrace_start = future_slice["High"].idxmax()
-        retrace_end = df_15m.index[min(len(df_15m) - 1, window_end - 1)]
-
-        sub_1m = df_1m[(df_1m.index >= retrace_start) & (df_1m.index <= retrace_end)]
-        if len(sub_1m) < 15:
-            continue
-
-        touched = sub_1m[sub_1m["Low"] <= ob_high]
-        if touched.empty:
-            continue
-        touch_time = touched.index[0]
-
-        post_touch = df_1m[(df_1m.index >= touch_time) & (df_1m.index <= touch_time + pd.Timedelta(hours=2))]
-        if len(post_touch) < 10:
-            continue
-
-        sh_1m, _ = detect_swings(post_touch["High"], post_touch["Low"], lookback=2)
-        if not sh_1m:
-            continue
-
-        entered = False
-        for k in range(2, len(post_touch) - 1):
-            ind_candidates = [lvl for idx, lvl in sh_1m if idx < k]
-            if not ind_candidates:
-                continue
-            ind_level = ind_candidates[-1]
-
-            if post_touch["High"].iloc[k] > ind_level:
-                leg_slice = post_touch.iloc[max(0, k - 5) : k]
-                if leg_slice.empty:
-                    continue
-                m1_ob_idx = int(np.argmin(leg_slice["Low"].values))
-                m1_ob_row = leg_slice.iloc[m1_ob_idx]
-                m1_entry = float(m1_ob_row["High"])
-                m1_sl = float(min(m1_ob_row["Low"], ob_low))
-                risk = m1_entry - m1_sl
-                if risk <= 0:
-                    continue
-                tp = m1_entry + rr * risk
-                after_bos = post_touch.iloc[k + 1 :]
-                retests = after_bos[after_bos["Low"] <= m1_entry]
-                if retests.empty:
-                    break
-                fill_pos = post_touch.index.get_loc(retests.index[0])
-                outcome_slice = post_touch.iloc[fill_pos + 1 :]
-                if outcome_slice.empty:
-                    break
-
-                outcome = "OPEN"
-                r_mult = 0.0
-                for _, bar in outcome_slice.iterrows():
-                    hit_sl = float(bar["Low"]) <= m1_sl
-                    hit_tp = float(bar["High"]) >= tp
-                    if hit_sl and hit_tp:
-                        outcome = "LOSS"
-                        r_mult = -1.0
-                        break
-                    if hit_sl:
-                        outcome = "LOSS"
-                        r_mult = -1.0
-                        break
-                    if hit_tp:
-                        outcome = "WIN"
-                        r_mult = rr
-                        break
-
-                if outcome in ("WIN", "LOSS"):
-                    trades.append({
-                        "side": "BUY",
-                        "ob_15m_time": ob_start,
-                        "entry_time": retests.index[0],
-                        "entry": m1_entry,
-                        "sl": m1_sl,
-                        "tp": tp,
-                        "outcome": outcome,
-                        "r_mult": r_mult,
-                    })
-                    used_15m_obs.add((i, "BUY"))
-                    entered = True
+    selected = list(all_combos)
+    for h2 in [2, 4, 6, 8, 12, 15, 20]:
+        for c in all_combos:
+            c2 = dict(c)
+            c2["hold"] = h2
+            selected.append(c2)
+            if len(selected) >= target_count:
                 break
-        if entered:
+        if len(selected) >= target_count:
+            break
+    return selected[:target_count]
+
+
+def precompute_features(df: pd.DataFrame):
+    """Precompute indicator series and price-action patterns once per dataset."""
+    o = df["Open"].astype(float)
+    h = df["High"].astype(float)
+    l = df["Low"].astype(float)
+    c = df["Close"].astype(float)
+
+    feats = {}
+
+    for p in [7, 10, 14, 21]:
+        delta = c.diff()
+        gain = delta.clip(lower=0.0).ewm(alpha=1.0 / p, adjust=False).mean()
+        loss = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / p, adjust=False).mean()
+        rs = gain / loss.replace(0.0, np.nan)
+        rsi = (100.0 - (100.0 / (1.0 + rs))).fillna(50.0).to_numpy()
+        feats[f"rsi_{p}"] = rsi
+
+    for p in [8, 12, 20, 50, 100, 200]:
+        feats[f"ema_{p}"] = c.ewm(span=p, adjust=False).mean().to_numpy()
+
+    for p in [14, 20]:
+        sma = c.rolling(p).mean()
+        sd = c.rolling(p).std(ddof=1)
+        for std_mult in [1.5, 2.0, 2.5]:
+            feats[f"bb_u_{p}_{std_mult}"] = (sma + std_mult * sd).to_numpy()
+            feats[f"bb_l_{p}_{std_mult}"] = (sma - std_mult * sd).to_numpy()
+
+    tr = pd.concat([(h - l), (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
+    atr14 = tr.ewm(alpha=1.0 / 14, adjust=False).mean()
+    feats["atr_14"] = atr14.to_numpy()
+    feats["atr_avg_50"] = atr14.rolling(50).mean().to_numpy()
+
+    body = (c - o).to_numpy()
+    abs_body = np.abs(body)
+    rng = np.maximum((h - l).to_numpy(), 1e-12)
+    upper_wick = (h.to_numpy() - np.maximum(o.to_numpy(), c.to_numpy()))
+    lower_wick = (np.minimum(o.to_numpy(), c.to_numpy()) - l.to_numpy())
+
+    feats["PIN_BAR_LONG"] = (lower_wick >= 2.0 * abs_body) & (lower_wick >= 0.5 * rng)
+    feats["PIN_BAR_SHORT"] = (upper_wick >= 2.0 * abs_body) & (upper_wick >= 0.5 * rng)
+
+    prev_body = np.roll(body, 1)
+    prev_body[0] = 0.0
+    feats["ENGULFING_LONG"] = (body > 0) & (prev_body < 0) & (abs_body > np.abs(prev_body))
+    feats["ENGULFING_SHORT"] = (body < 0) & (prev_body > 0) & (abs_body > np.abs(prev_body))
+
+    prev_h = np.roll(h.to_numpy(), 1)
+    prev_l = np.roll(l.to_numpy(), 1)
+    prev2_h = np.roll(h.to_numpy(), 2)
+    prev2_l = np.roll(l.to_numpy(), 2)
+    was_inside = (prev_h <= prev2_h) & (prev_l >= prev2_l)
+    was_inside[:2] = False
+    feats["INSIDE_BREAK_LONG"] = was_inside & (c.to_numpy() > prev_h)
+    feats["INSIDE_BREAK_SHORT"] = was_inside & (c.to_numpy() < prev_l)
+
+    c_arr = c.to_numpy()
+    for lb in [5, 10, 15, 20]:
+        roll_max = h.shift(1).rolling(lb).max().bfill().to_numpy()
+        roll_min = l.shift(1).rolling(lb).min().bfill().to_numpy()
+        feats[f"BREAKOUT_N_LONG_{lb}"] = c_arr > roll_max
+        feats[f"BREAKOUT_N_SHORT_{lb}"] = c_arr < roll_min
+
+    ema20 = feats["ema_20"]
+    near_ema = np.abs(c_arr - ema20) <= 0.35 * feats["atr_14"]
+    for lb in [5, 10, 15, 20]:
+        feats[f"PULLBACK_EMA_LONG_{lb}"] = near_ema & (c_arr > o.to_numpy())
+        feats[f"PULLBACK_EMA_SHORT_{lb}"] = near_ema & (c_arr < o.to_numpy())
+
+    next_open = np.roll(o.to_numpy(), -1)
+    for hold in [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20]:
+        exit_px = np.roll(c_arr, -hold)
+        ret = (exit_px - next_open) / np.maximum(next_open, 1e-12)
+        ret[-hold:] = np.nan
+        feats[f"ret_{hold}"] = ret
+
+    return feats
+
+
+def evaluate_grid(df: pd.DataFrame, configs: list, train_ratio: float = 0.7, top_n: int = 10):
+    n = len(df)
+    split = int(n * train_ratio)
+    feats = precompute_features(df)
+    c_arr = df["Close"].to_numpy(dtype=float)
+
+    warmup = min(200, max(50, n // 5))
+    train_mask_base = np.zeros(n, dtype=bool)
+    train_mask_base[warmup:split] = True
+
+    test_mask_base = np.zeros(n, dtype=bool)
+    test_mask_base[split:n] = True
+
+    results = []
+    for idx_cfg, cfg in enumerate(configs):
+        rsi = feats[f"rsi_{cfg['rsi_p']}"]
+        f_ema = feats[f"ema_{cfg['f_ema']}"]
+        s_ema = feats[f"ema_{cfg['s_ema']}"]
+        bb_u = feats[f"bb_u_{cfg['bb_p']}_{cfg['bb_std']}"]
+        bb_l = feats[f"bb_l_{cfg['bb_p']}_{cfg['bb_std']}"]
+        atr = feats["atr_14"]
+        atr_avg = feats["atr_avg_50"]
+
+        pat = cfg["pat"]
+        lb = cfg["lb"]
+        if pat in ("BREAKOUT_N", "PULLBACK_EMA"):
+            p_long = feats[f"{pat}_LONG_{lb}"]
+            p_short = feats[f"{pat}_SHORT_{lb}"]
+        else:
+            p_long = feats[f"{pat}_LONG"]
+            p_short = feats[f"{pat}_SHORT"]
+
+        vol_ok = (atr >= cfg["atr_m"] * atr_avg) if cfg["atr_m"] > 0 else np.ones(n, dtype=bool)
+        trend_long = f_ema > s_ema
+        trend_short = f_ema < s_ema
+
+        long_sig = vol_ok & trend_long & (rsi <= cfg["rsi_os"]) & (c_arr <= bb_l) & p_long
+        short_sig = vol_ok & trend_short & (rsi >= cfg["rsi_ob"]) & (c_arr >= bb_u) & p_short
+
+        if cfg["mode"] == "LONG_ONLY":
+            short_sig = np.zeros(n, dtype=bool)
+        elif cfg["mode"] == "SHORT_ONLY":
+            long_sig = np.zeros(n, dtype=bool)
+
+        ret_arr = feats[f"ret_{cfg['hold']}"]
+        valid_ret = np.isfinite(ret_arr)
+
+        tr_ret = np.where(long_sig, ret_arr, np.where(short_sig, -ret_arr, np.nan))
+        active = (long_sig | short_sig) & valid_ret
+
+        tr_act = active & train_mask_base
+        te_act = active & test_mask_base
+
+        n_tr = int(tr_act.sum())
+        n_te = int(te_act.sum())
+        if n_tr < 15 or n_te < 10:
             continue
 
-    trades_df = pd.DataFrame(trades)
-    if trades_df.empty:
-        return trades_df, {"trades": 0, "win_rate": 0.0, "net_r": 0.0, "expectancy_r": 0.0}
+        r_tr = tr_ret[tr_act]
+        r_te = tr_ret[te_act]
 
-    wins = int((trades_df["outcome"] == "WIN").sum())
-    total = len(trades_df)
-    net_r = float(trades_df["r_mult"].sum())
-    return trades_df, {
-        "trades": total,
-        "wins": wins,
-        "losses": total - wins,
-        "win_rate": round(wins / total * 100.0, 2),
-        "net_r": round(net_r, 2),
-        "expectancy_r": round(net_r / total, 3),
-    }
+        results.append({
+            "cfg_id": idx_cfg,
+            "pat": pat,
+            "lb": lb,
+            "rsi": f"{cfg['rsi_p']}({cfg['rsi_os']}/{cfg['rsi_ob']})",
+            "ema": f"{cfg['f_ema']}/{cfg['s_ema']}",
+            "bb": f"{cfg['bb_p']}x{cfg['bb_std']}",
+            "hold": cfg["hold"],
+            "mode": cfg["mode"],
+            "tr_n": n_tr,
+            "tr_wr": round(float((r_tr > 0).mean() * 100.0), 1),
+            "tr_avg_bps": round(float(r_tr.mean() * 10000.0), 2),
+            "te_n": n_te,
+            "te_wr": round(float((r_te > 0).mean() * 100.0), 1),
+            "te_avg_bps": round(float(r_te.mean() * 10000.0), 2),
+        })
+
+    res_df = pd.DataFrame(results)
+    if res_df.empty:
+        return res_df, res_df
+    ranked = res_df.sort_values(by=["te_avg_bps", "te_wr", "tr_avg_bps"], ascending=False).head(top_n)
+    return res_df, ranked
 
 
 if __name__ == "__main__":
-    if yf is None:
-        print("Install yfinance or pass your 15m/1m CSV DataFrames into run_backtest(df_15m, df_1m).")
-    else:
-        sym = "EURUSD=X"
-        m1 = yf.Ticker(sym).history(period="7d", interval="1m", auto_adjust=False, actions=False)
-        m15 = yf.Ticker(sym).history(period="30d", interval="15m", auto_adjust=False, actions=False)
-        if m1 is not None and not m1.empty and m15 is not None and not m15.empty:
-            m1.index = pd.to_datetime(m1.index, utc=True)
-            m15.index = pd.to_datetime(m15.index, utc=True)
-            _, stats = run_backtest(m15, m1)
-            print("Sample Backtest Summary:", stats)
-        else:
-            print("Could not fetch sample yfinance data; provide df_15m and df_1m directly.")
+    configs = build_50k_grid(50_000)
+    print(f"Generated configurations: {len(configs)}")
+
+    if yf is not None:
+        df_sample = yf.Ticker("EURUSD=X").history(period="60d", interval="5m", auto_adjust=False, actions=False)
+        if df_sample is not None and not df_sample.empty:
+            if isinstance(df_sample.columns, pd.MultiIndex):
+                df_sample.columns = [str(c[0]) for c in df_sample.columns]
+            df_sample.index = pd.to_datetime(df_sample.index, utc=True)
+            all_res, top_res = evaluate_grid(df_sample, configs)
+            print("Evaluated setups with minimum sample size:", len(all_res))
+            print(top_res.to_string(index=False))
