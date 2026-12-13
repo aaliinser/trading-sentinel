@@ -1,0 +1,53 @@
+name: PIN_BAR Regimes, Multi-TF & FX ATR Research
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: pinbar-step1-2-research
+  cancel-in-progress: true
+
+jobs:
+  run-step1-2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-pinbar-s12-py311-v1
+
+      - name: Install Dependencies
+        run: |
+          pip install --disable-pip-version-check --no-warn-script-location pandas numpy yfinance tzdata
+
+      - name: Clean Hidden Chars & Run Step 1 + Step 2 Research
+        env:
+          PYTHONUNBUFFERED: "1"
+          TZ: "Asia/Hebron"
+        run: |
+          python -c "p='research_pinbar_step1_2.py'; orig=open(p,encoding='utf-8').read(); s=orig.replace('\u00a0',' ').replace('\u200b','').replace('\ufeff',''); (open(p,'w',encoding='utf-8').write(s) if s!=orig else None)"
+          python research_pinbar_step1_2.py | tee pinbar-step1-2-output.txt
+
+      - name: Publish Summary
+        if: always()
+        run: |
+          {
+            echo '## PIN_BAR Step 1 & Step 2 Research Summary'
+            echo
+            echo '```text'
+            tail -n 45 pinbar-step1-2-output.txt 2>/dev/null || echo "No output generated."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
