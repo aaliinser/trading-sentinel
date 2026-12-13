@@ -1,0 +1,53 @@
+name: FX Longer History Test (5Y D1 + 2Y H4)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: fx-longer-history-h4-d1
+  cancel-in-progress: true
+
+jobs:
+  longer-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-fx-longhist-py311-v1
+
+      - name: Install Dependencies
+        run: |
+          pip install --disable-pip-version-check --no-warn-script-location pandas numpy yfinance tzdata
+
+      - name: Clean Hidden Chars & Run Longer History Test
+        env:
+          PYTHONUNBUFFERED: "1"
+          TZ: "Asia/Hebron"
+        run: |
+          python -c "p='test_fx_longer_history_h4_d1.py'; orig=open(p,encoding='utf-8').read(); s=orig.replace('\u00a0',' ').replace('\u200b','').replace('\ufeff',''); (open(p,'w',encoding='utf-8').write(s) if s!=orig else None)"
+          python test_fx_longer_history_h4_d1.py | tee fx-longhist-output.txt
+
+      - name: Publish Summary
+        if: always()
+        run: |
+          {
+            echo '## FX Longer History (5Y D1 + 2Y H4) Summary'
+            echo
+            echo '```text'
+            tail -n 35 fx-longhist-output.txt 2>/dev/null || echo "No output generated."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
