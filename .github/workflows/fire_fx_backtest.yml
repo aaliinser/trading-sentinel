@@ -26,14 +26,21 @@ jobs:
       - name: Run historical EUR/USD backtest
         shell: bash
         run: |
-          python backtest_smc_lab.py | tee fire-fx-output.txt
-          grep '^Sample Backtest Summary:' fire-fx-output.txt > fire-fx-summary.txt
+          set +e
+          python backtest_smc_lab.py 2>&1 | tee fire-fx-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
           {
-            echo '## FIRE FX historical backtest | EUR/USD'
+            echo '## FIRE FX strategy grid search | EUR/USD'
             echo
-            echo 'Yahoo Finance: rolling 7-day request for 1-minute bars plus 30-day request for 15-minute context. Longs only. No transaction costs; the supplied strategy has look-ahead and this is a code check, not a live-performance estimate.'
+            echo 'Yahoo Finance: 60-day request for 5-minute EUR/USD bars. 50,000-configuration vectorized grid search with train/test split. No transaction costs; this is a code check, not a live-performance estimate.'
             echo
             echo '```text'
-            cat fire-fx-summary.txt
+            cat fire-fx-output.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          if ! grep -q "^Evaluated setups with minimum sample size:" fire-fx-output.txt; then
+            echo "The script did not report completed evaluation." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
