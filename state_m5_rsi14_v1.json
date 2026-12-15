@@ -1,6 +1,28 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "GBPCAD=X": "2026-12-15T13:40:00+00:00",
+    "AUDCAD=X": "2026-12-15T13:40:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "06a62671",
+      "symbol": "GBPCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.8482199907302856,
+      "entry_time": "2026-12-15T13:30:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "62385b17",
+      "symbol": "AUDCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.9284700155258179,
+      "entry_time": "2026-12-15T13:30:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1829,8 +1851,8 @@
       "pips": 2.54
     }
   ],
-  "daily_counter_date": "2026-12-14",
-  "daily_signal_count": 1,
+  "daily_counter_date": "2026-12-15",
+  "daily_signal_count": 2,
   "last_daily_report": "2026-12-14",
   "last_weekly_report": "2026-W50",
   "last_monthly_report": "2026-11"
