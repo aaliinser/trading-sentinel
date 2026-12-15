@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURCHF=X": "2026-12-15T15:00:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "75f8950b",
-      "symbol": "EURCHF=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.9339600205421448,
-      "entry_time": "2026-12-15T14:50:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1875,6 +1863,18 @@
       "exit_time": "2026-12-15T13:45:00+00:00",
       "win": false,
       "pips": 1.7
+    },
+    {
+      "id": "75f8950b",
+      "symbol": "EURCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9339600205421448,
+      "exit_price": 0.9338300228118896,
+      "entry_time": "2026-12-15T14:50:00+00:00",
+      "exit_time": "2026-12-15T15:00:00+00:00",
+      "win": true,
+      "pips": 1.3
     }
   ],
   "daily_counter_date": "2026-12-15",
