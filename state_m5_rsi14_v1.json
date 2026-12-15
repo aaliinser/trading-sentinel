@@ -1,25 +1,15 @@
 {
   "frozen_pairs": {
-    "GBPCAD=X": "2026-12-15T13:40:00+00:00",
-    "AUDCAD=X": "2026-12-15T13:40:00+00:00"
+    "AUDCAD=X": "2026-12-15T13:45:00+00:00"
   },
   "open_trades": [
     {
-      "id": "06a62671",
-      "symbol": "GBPCAD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.8482199907302856,
-      "entry_time": "2026-12-15T13:30:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "62385b17",
+      "id": "af7b4b05",
       "symbol": "AUDCAD=X",
       "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 0.9284700155258179,
-      "entry_time": "2026-12-15T13:30:00+00:00",
+      "entry_price": 0.9281399846076965,
+      "entry_time": "2026-12-15T13:35:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1849,10 +1839,34 @@
       "exit_time": "2026-12-14T08:05:00+00:00",
       "win": true,
       "pips": 2.54
+    },
+    {
+      "id": "06a62671",
+      "symbol": "GBPCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.8482199907302856,
+      "exit_price": 1.848140001296997,
+      "entry_time": "2026-12-15T13:30:00+00:00",
+      "exit_time": "2026-12-15T13:40:00+00:00",
+      "win": false,
+      "pips": 0.8
+    },
+    {
+      "id": "62385b17",
+      "symbol": "AUDCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.9284700155258179,
+      "exit_price": 0.9281399846076965,
+      "entry_time": "2026-12-15T13:30:00+00:00",
+      "exit_time": "2026-12-15T13:40:00+00:00",
+      "win": false,
+      "pips": 3.3
     }
   ],
   "daily_counter_date": "2026-12-15",
-  "daily_signal_count": 2,
+  "daily_signal_count": 3,
   "last_daily_report": "2026-12-14",
   "last_weekly_report": "2026-W50",
   "last_monthly_report": "2026-11"
