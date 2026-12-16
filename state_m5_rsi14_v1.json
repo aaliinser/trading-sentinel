@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURAUD=X": "2026-12-16T19:10:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "0eed88fa",
-      "symbol": "EURAUD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.6693999767303467,
-      "entry_time": "2026-12-16T19:00:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -1911,6 +1899,18 @@
       "exit_time": "2026-12-16T12:10:00+00:00",
       "win": true,
       "pips": 4.1
+    },
+    {
+      "id": "0eed88fa",
+      "symbol": "EURAUD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.6693999767303467,
+      "exit_price": 1.669260025024414,
+      "entry_time": "2026-12-16T19:00:00+00:00",
+      "exit_time": "2026-12-16T19:10:00+00:00",
+      "win": false,
+      "pips": 1.4
     }
   ],
   "daily_counter_date": "2026-12-16",
