@@ -1,15 +1,25 @@
 {
   "frozen_pairs": {
-    "EURUSD=X": "2026-12-17T08:45:00+00:00"
+    "USDCHF=X": "2026-12-17T08:50:00+00:00",
+    "CHFJPY=X": "2026-12-17T08:50:00+00:00"
   },
   "open_trades": [
     {
-      "id": "52acbbd1",
-      "symbol": "EURUSD=X",
+      "id": "436b3068",
+      "symbol": "USDCHF=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 0.8708800077438354,
+      "entry_time": "2026-12-17T08:40:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "65a91267",
+      "symbol": "CHFJPY=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 1.0702054500579834,
-      "entry_time": "2026-12-17T08:35:00+00:00",
+      "entry_price": 186.10699462890625,
+      "entry_time": "2026-12-17T08:40:00+00:00",
       "signal_sent": true
     }
   ],
@@ -1935,10 +1945,22 @@
       "exit_time": "2026-12-17T08:40:00+00:00",
       "win": false,
       "pips": 4.7
+    },
+    {
+      "id": "52acbbd1",
+      "symbol": "EURUSD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.0702054500579834,
+      "exit_price": 1.0702054500579834,
+      "entry_time": "2026-12-17T08:35:00+00:00",
+      "exit_time": "2026-12-17T08:45:00+00:00",
+      "win": null,
+      "pips": 0.0
     }
   ],
   "daily_counter_date": "2026-12-17",
-  "daily_signal_count": 2,
+  "daily_signal_count": 4,
   "last_daily_report": "2026-12-16",
   "last_weekly_report": "2026-W50",
   "last_monthly_report": "2026-11"
