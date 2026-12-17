@@ -1,6 +1,28 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "AUDUSD=X": "2026-12-17T13:10:00+00:00",
+    "NZDCAD=X": "2026-12-17T13:10:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "7f97fc72",
+      "symbol": "AUDUSD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.6439564824104309,
+      "entry_time": "2026-12-17T13:00:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "9e8ef319",
+      "symbol": "NZDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.7702599763870239,
+      "entry_time": "2026-12-17T13:00:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2034,7 +2056,7 @@
     }
   ],
   "daily_counter_date": "2026-12-17",
-  "daily_signal_count": 10,
+  "daily_signal_count": 12,
   "last_daily_report": "2026-12-16",
   "last_weekly_report": "2026-W50",
   "last_monthly_report": "2026-11"
