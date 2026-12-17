@@ -1,48 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURGBP=X": "2026-12-17T12:10:00+00:00",
-    "GBPAUD=X": "2026-12-17T12:10:00+00:00",
-    "GBPCAD=X": "2026-12-17T12:10:00+00:00",
-    "GBPJPY=X": "2026-12-17T12:10:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "a9af1feb",
-      "symbol": "EURGBP=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.8403000235557556,
-      "entry_time": "2026-12-17T12:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "febde483",
-      "symbol": "GBPAUD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.9844399690628052,
-      "entry_time": "2026-12-17T12:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "85bc5db1",
-      "symbol": "GBPCAD=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 1.8400399684906006,
-      "entry_time": "2026-12-17T12:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "bc5cfa41",
-      "symbol": "GBPJPY=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 206.23500061035156,
-      "entry_time": "2026-12-17T12:00:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2001,6 +1959,54 @@
       "exit_time": "2026-12-17T08:50:00+00:00",
       "win": true,
       "pips": 14.6
+    },
+    {
+      "id": "a9af1feb",
+      "symbol": "EURGBP=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.8403000235557556,
+      "exit_price": 0.8396700024604797,
+      "entry_time": "2026-12-17T12:00:00+00:00",
+      "exit_time": "2026-12-17T12:10:00+00:00",
+      "win": true,
+      "pips": 6.3
+    },
+    {
+      "id": "febde483",
+      "symbol": "GBPAUD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.9844399690628052,
+      "exit_price": 1.9852099418640137,
+      "entry_time": "2026-12-17T12:00:00+00:00",
+      "exit_time": "2026-12-17T12:10:00+00:00",
+      "win": true,
+      "pips": 7.7
+    },
+    {
+      "id": "85bc5db1",
+      "symbol": "GBPCAD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.8400399684906006,
+      "exit_price": 1.8416800498962402,
+      "entry_time": "2026-12-17T12:00:00+00:00",
+      "exit_time": "2026-12-17T12:10:00+00:00",
+      "win": true,
+      "pips": 16.4
+    },
+    {
+      "id": "bc5cfa41",
+      "symbol": "GBPJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 206.23500061035156,
+      "exit_price": 206.29400634765625,
+      "entry_time": "2026-12-17T12:00:00+00:00",
+      "exit_time": "2026-12-17T12:10:00+00:00",
+      "win": true,
+      "pips": 5.9
     }
   ],
   "daily_counter_date": "2026-12-17",
