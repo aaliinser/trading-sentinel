@@ -1,6 +1,18 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "NZDCHF=X": "2026-12-18T13:50:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "fe991015",
+      "symbol": "NZDCHF=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.46535998582839966,
+      "entry_time": "2026-12-18T13:40:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2069,8 +2081,8 @@
       "pips": 12.1
     }
   ],
-  "daily_counter_date": "2026-12-17",
-  "daily_signal_count": 13,
+  "daily_counter_date": "2026-12-18",
+  "daily_signal_count": 1,
   "last_daily_report": "2026-12-17",
   "last_weekly_report": "2026-W50",
   "last_monthly_report": "2026-11"
