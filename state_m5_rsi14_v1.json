@@ -1,35 +1,15 @@
 {
   "frozen_pairs": {
-    "EURJPY=X": "2026-12-21T14:10:00+00:00",
-    "GBPJPY=X": "2026-12-21T14:10:00+00:00",
-    "NZDJPY=X": "2026-12-21T14:10:00+00:00"
+    "NZDJPY=X": "2026-12-21T14:15:00+00:00"
   },
   "open_trades": [
     {
-      "id": "c5d0922a",
-      "symbol": "EURJPY=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 173.28700256347656,
-      "entry_time": "2026-12-21T14:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "cfe851f6",
-      "symbol": "GBPJPY=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 206.96400451660156,
-      "entry_time": "2026-12-21T14:00:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "af76d200",
+      "id": "8ebe8bd8",
       "symbol": "NZDJPY=X",
       "type": "PUT",
       "duration_minutes": 5,
       "entry_price": 86.80400085449219,
-      "entry_time": "2026-12-21T14:00:00+00:00",
+      "entry_time": "2026-12-21T14:05:00+00:00",
       "signal_sent": true
     }
   ],
@@ -2159,10 +2139,46 @@
       "exit_time": "2026-12-21T09:00:00+00:00",
       "win": true,
       "pips": 1.2
+    },
+    {
+      "id": "c5d0922a",
+      "symbol": "EURJPY=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 173.28700256347656,
+      "exit_price": 173.23899841308594,
+      "entry_time": "2026-12-21T14:00:00+00:00",
+      "exit_time": "2026-12-21T14:10:00+00:00",
+      "win": true,
+      "pips": 4.8
+    },
+    {
+      "id": "cfe851f6",
+      "symbol": "GBPJPY=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 206.96400451660156,
+      "exit_price": 206.87100219726562,
+      "entry_time": "2026-12-21T14:00:00+00:00",
+      "exit_time": "2026-12-21T14:10:00+00:00",
+      "win": true,
+      "pips": 9.3
+    },
+    {
+      "id": "af76d200",
+      "symbol": "NZDJPY=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 86.80400085449219,
+      "exit_price": 86.80400085449219,
+      "entry_time": "2026-12-21T14:00:00+00:00",
+      "exit_time": "2026-12-21T14:10:00+00:00",
+      "win": null,
+      "pips": 0.0
     }
   ],
   "daily_counter_date": "2026-12-21",
-  "daily_signal_count": 7,
+  "daily_signal_count": 8,
   "last_daily_report": "2026-12-20",
   "last_weekly_report": "2026-W51",
   "last_monthly_report": "2026-11"
