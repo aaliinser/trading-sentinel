@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "EURUSD=X": "2026-12-22T08:25:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "8245e311",
-      "symbol": "EURUSD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 1.0705492496490479,
-      "entry_time": "2026-12-22T08:15:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2187,6 +2175,18 @@
       "exit_time": "2026-12-21T14:15:00+00:00",
       "win": true,
       "pips": 1.5
+    },
+    {
+      "id": "8245e311",
+      "symbol": "EURUSD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.0705492496490479,
+      "exit_price": 1.0711225271224976,
+      "entry_time": "2026-12-22T08:15:00+00:00",
+      "exit_time": "2026-12-22T08:25:00+00:00",
+      "win": false,
+      "pips": 5.73
     }
   ],
   "daily_counter_date": "2026-12-22",
