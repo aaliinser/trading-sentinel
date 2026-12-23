@@ -1,25 +1,15 @@
 {
   "frozen_pairs": {
-    "AUDCAD=X": "2026-12-23T13:05:00+00:00",
-    "CADJPY=X": "2026-12-23T13:05:00+00:00"
+    "GBPCAD=X": "2026-12-23T13:10:00+00:00"
   },
   "open_trades": [
     {
-      "id": "41930680",
-      "symbol": "AUDCAD=X",
+      "id": "559236d9",
+      "symbol": "GBPCAD=X",
       "type": "PUT",
       "duration_minutes": 5,
-      "entry_price": 0.9340100288391113,
-      "entry_time": "2026-12-23T12:55:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "484dd84e",
-      "symbol": "CADJPY=X",
-      "type": "CALL",
-      "duration_minutes": 5,
-      "entry_price": 112.47100067138672,
-      "entry_time": "2026-12-23T12:55:00+00:00",
+      "entry_price": 1.8351099491119385,
+      "entry_time": "2026-12-23T13:00:00+00:00",
       "signal_sent": true
     }
   ],
@@ -2233,10 +2223,34 @@
       "exit_time": "2026-12-22T12:25:00+00:00",
       "win": null,
       "pips": 0.0
+    },
+    {
+      "id": "41930680",
+      "symbol": "AUDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9340100288391113,
+      "exit_price": 0.9339600205421448,
+      "entry_time": "2026-12-23T12:55:00+00:00",
+      "exit_time": "2026-12-23T13:05:00+00:00",
+      "win": true,
+      "pips": 0.5
+    },
+    {
+      "id": "484dd84e",
+      "symbol": "CADJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 112.47100067138672,
+      "exit_price": 112.47599792480469,
+      "entry_time": "2026-12-23T12:55:00+00:00",
+      "exit_time": "2026-12-23T13:05:00+00:00",
+      "win": true,
+      "pips": 0.5
     }
   ],
   "daily_counter_date": "2026-12-23",
-  "daily_signal_count": 2,
+  "daily_signal_count": 3,
   "last_daily_report": "2026-12-22",
   "last_weekly_report": "2026-W51",
   "last_monthly_report": "2026-11"
