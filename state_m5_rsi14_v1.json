@@ -1,6 +1,28 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "AUDCAD=X": "2026-12-23T13:05:00+00:00",
+    "CADJPY=X": "2026-12-23T13:05:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "41930680",
+      "symbol": "AUDCAD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.9340100288391113,
+      "entry_time": "2026-12-23T12:55:00+00:00",
+      "signal_sent": true
+    },
+    {
+      "id": "484dd84e",
+      "symbol": "CADJPY=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 112.47100067138672,
+      "entry_time": "2026-12-23T12:55:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2213,8 +2235,8 @@
       "pips": 0.0
     }
   ],
-  "daily_counter_date": "2026-12-22",
-  "daily_signal_count": 3,
+  "daily_counter_date": "2026-12-23",
+  "daily_signal_count": 2,
   "last_daily_report": "2026-12-22",
   "last_weekly_report": "2026-W51",
   "last_monthly_report": "2026-11"
