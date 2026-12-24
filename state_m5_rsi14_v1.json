@@ -1,18 +1,6 @@
 {
-  "frozen_pairs": {
-    "AUDUSD=X": "2026-12-24T15:00:00+00:00"
-  },
-  "open_trades": [
-    {
-      "id": "e967211c",
-      "symbol": "AUDUSD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 0.6531678438186646,
-      "entry_time": "2026-12-24T14:50:00+00:00",
-      "signal_sent": true
-    }
-  ],
+  "frozen_pairs": {},
+  "open_trades": [],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2331,6 +2319,18 @@
       "exit_time": "2026-12-24T14:25:00+00:00",
       "win": true,
       "pips": 1.1
+    },
+    {
+      "id": "e967211c",
+      "symbol": "AUDUSD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 0.6531678438186646,
+      "exit_price": 0.6534666419029236,
+      "entry_time": "2026-12-24T14:50:00+00:00",
+      "exit_time": "2026-12-24T15:00:00+00:00",
+      "win": false,
+      "pips": 2.99
     }
   ],
   "daily_counter_date": "2026-12-24",
