@@ -1,25 +1,15 @@
 {
   "frozen_pairs": {
-    "EURNZD=X": "2026-12-29T12:45:00+00:00",
-    "GBPNZD=X": "2026-12-29T12:45:00+00:00"
+    "NZDUSD=X": "2026-12-29T12:50:00+00:00"
   },
   "open_trades": [
     {
-      "id": "0f8852c7",
-      "symbol": "EURNZD=X",
-      "type": "PUT",
+      "id": "a36e2ddd",
+      "symbol": "NZDUSD=X",
+      "type": "CALL",
       "duration_minutes": 5,
-      "entry_price": 1.987130045890808,
-      "entry_time": "2026-12-29T12:35:00+00:00",
-      "signal_sent": true
-    },
-    {
-      "id": "25a9ff53",
-      "symbol": "GBPNZD=X",
-      "type": "PUT",
-      "duration_minutes": 5,
-      "entry_price": 2.3816800117492676,
-      "entry_time": "2026-12-29T12:35:00+00:00",
+      "entry_price": 0.536912739276886,
+      "entry_time": "2026-12-29T12:40:00+00:00",
       "signal_sent": true
     }
   ],
@@ -2413,10 +2403,34 @@
       "exit_time": "2026-12-29T09:10:00+00:00",
       "win": true,
       "pips": 1.3
+    },
+    {
+      "id": "0f8852c7",
+      "symbol": "EURNZD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 1.987130045890808,
+      "exit_price": 1.9865299463272095,
+      "entry_time": "2026-12-29T12:35:00+00:00",
+      "exit_time": "2026-12-29T12:45:00+00:00",
+      "win": true,
+      "pips": 6.0
+    },
+    {
+      "id": "25a9ff53",
+      "symbol": "GBPNZD=X",
+      "type": "PUT",
+      "duration_minutes": 5,
+      "entry_price": 2.3816800117492676,
+      "exit_price": 2.3816099166870117,
+      "entry_time": "2026-12-29T12:35:00+00:00",
+      "exit_time": "2026-12-29T12:45:00+00:00",
+      "win": true,
+      "pips": 0.7
     }
   ],
   "daily_counter_date": "2026-12-29",
-  "daily_signal_count": 5,
+  "daily_signal_count": 6,
   "last_daily_report": "2026-12-28",
   "last_weekly_report": "2026-W52",
   "last_monthly_report": "2026-11"
