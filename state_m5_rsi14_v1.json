@@ -1,6 +1,18 @@
 {
-  "frozen_pairs": {},
-  "open_trades": [],
+  "frozen_pairs": {
+    "EURUSD=X": "2026-12-30T13:15:00+00:00"
+  },
+  "open_trades": [
+    {
+      "id": "fcd6c36a",
+      "symbol": "EURUSD=X",
+      "type": "CALL",
+      "duration_minutes": 5,
+      "entry_price": 1.0599957704544067,
+      "entry_time": "2026-12-30T13:05:00+00:00",
+      "signal_sent": true
+    }
+  ],
   "trade_history": [
     {
       "id": "52cf51ad",
@@ -2502,7 +2514,7 @@
     }
   ],
   "daily_counter_date": "2026-12-30",
-  "daily_signal_count": 2,
+  "daily_signal_count": 3,
   "last_daily_report": "2026-12-29",
   "last_weekly_report": "2026-W52",
   "last_monthly_report": "2026-11"
