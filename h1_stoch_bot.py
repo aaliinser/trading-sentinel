@@ -49,7 +49,7 @@ REPORT_OPEN_TRADE_DEFER_MINS = 45  # أقصى مهلة لانتظار حسم ص�
 
 # جميع أزواج الفوركس الـ 28 (شامل أزواج الين JPY)
 TRADING_SYMBOLS = [
-    "EURUSD=X", "GBPUSD=X", "AUDUSD=X", "USDCAD=X", "NZDUSD=X", "USDCHF=X",
+    "EURUSD=X",  "AUDUSD=X", "USDCAD=X", "NZDUSD=X", "USDCHF=X",
     "EURGBP=X", "EURCHF=X", "EURAUD=X", "EURCAD=X", "EURNZD=X",
     "GBPAUD=X", "GBPCHF=X", "GBPCAD=X", "GBPNZD=X",
     "AUDCAD=X", "AUDCHF=X", "AUDNZD=X",
