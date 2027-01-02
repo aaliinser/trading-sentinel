@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-M5 RSI14 Sniper Bot - v1.9 (5m Expiry | Production Hardened Edition | Night Ban 22:00-10:00 + Reports @ 22:05)
-يعمل داخل نفس الملف h1_stoch_bot.py باستراتيجية الـ 5 دقائق المعتمدة:
-BB(20, 2.0) + Wilder RSI(14) <25/>75 + Wilder ADX(14) <25 | 28 زوجاً | انتهاء 5 دقائق (شمعة واحدة).
-- ساعات العمل: من 10:00 صباحاً حتى 22:00 ليلاً (توقيت غزة/الخليل).
-- الحظر الليلي: من 22:00 ليلاً حتى 10:00 صباحاً (لا إشارات جديدة، مع استمرار حسم الصفقات المفتوحة).
-- التقارير (اليومي / الأسبوعي / الشهري): تُرسل بعد الساعة 22:05 ليلاً بتوقيت غزة/الخليل.
+M15 Bollinger + Trend Binary Signals Bot - v2.0 (15m Expiry | Night Ban 22:00-10:00 + Reports @ 22:05)
+
+The strategy in this file is the one validated in the lab on 14 FX pairs, 2020-2025, 16,106 trades:
+    BUY  when a CLOSED M15 bar closes BELOW the lower Bollinger band (20, 2.5 sigma)
+         while its close is still ABOVE the 200 EMA;
+    SELL when a CLOSED M15 bar closes ABOVE the upper band while its close is BELOW the 200 EMA.
+Entry = the signal bar's close. Settlement = the close of the NEXT M15 bar (15 minutes later).
+Measured win rate 54.9% [54.22, 55.61] across 14 pairs; breakeven payout 82.1%, so it needs a payout
+above 82.1% to make money (at 85% the expectation is about +1.6% per trade, at 90% about +4.4%).
+
+EXPERIMENTAL: this is a paper/demo instrument. It has not been traded live yet.
+- Working hours 10:00-22:00 (Asia/Hebron), night ban 22:00-10:00 (open trades still settle).
+- Weekend ban, and the daily/weekly/monthly reports go out after 22:05 local.
+- One scan per run; signals only on closed bars; no repaint.
 """
 import os
 import re
@@ -34,10 +42,10 @@ except ImportError:
     sys.exit(1)
 
 # ═══════════════════════════════════════════════
-# 1. الإعدادات العامة (استراتيجية الـ 5 دقائق — انتهاء 5 دقائق + الحظر الليلي)
+# 1. الإعدادات العامة (بولنجر 20/2.5 + EMA200 — انتهاء 15 دقيقة + الحظر الليلي)
 # ═══════════════════════════════════════════════
-BOT_NAME = "M5_RSI14_Sniper_V1"
-STATE_FILE = "state_m5_rsi14_v1.json"
+BOT_NAME = "M15_BB_TREND_V1"
+STATE_FILE = "state_m15_bb_trend.json"
 LOG_LEVEL = logging.INFO
 
 # جدول العمل والحظر الليلي وموعد التقارير (بتوقيت غزة/الخليل)
@@ -48,40 +56,34 @@ REPORT_MINUTE = 5                  # دقيقة التقارير: 05 -> السا
 REPORT_OPEN_TRADE_DEFER_MINS = 45  # أقصى مهلة لانتظار حسم صفقة مفتوحة من نفس الفترة قبل إرسال التقرير
 
 # جميع أزواج الفوركس الـ 28 (شامل أزواج الين JPY)
+# Only the 14 pairs the rule was validated on. Do not add untested pairs.
 TRADING_SYMBOLS = [
-    "EURUSD=X",  "AUDUSD=X", "USDCAD=X", "NZDUSD=X", "USDCHF=X",
-    "EURGBP=X", "EURCHF=X", "EURAUD=X", "EURCAD=X", "EURNZD=X",
-    "GBPAUD=X", "GBPCHF=X", "GBPNZD=X",
-    "AUDCAD=X", "AUDCHF=X", "AUDNZD=X",
-    "CADCHF=X", "NZDCAD=X", "NZDCHF=X",
-    "USDJPY=X", "EURJPY=X", "GBPJPY=X", "AUDJPY=X", "CADJPY=X", "CHFJPY=X", "NZDJPY=X",
+    "EURUSD=X", "GBPUSD=X", "USDJPY=X", "USDCHF=X", "USDCAD=X",
+    "AUDUSD=X", "NZDUSD=X", "EURJPY=X", "EURGBP=X", "EURCHF=X",
+    "GBPJPY=X", "AUDJPY=X", "CADJPY=X", "NZDJPY=X",
 ]
 
-CANDLE_INTERVAL = "5m"
+CANDLE_INTERVAL = "15m"
 CANDLE_PERIOD = "5d"
-CANDLE_DURATION_MINUTES = 5
-TRADE_DURATION_MINUTES = 5         # مدة الصفقة: 5 دقائق (شمعة واحدة)
-FREEZE_DURATION_MINUTES = 0        # تجميد فقط طوال مدة الصفقة (5 دقائق)
-MAX_SIGNAL_AGE_MINUTES = 3         # تجاهل الشموع القديمة التي أغلقت قبل أكثر من 3 دقائق (مناسب لانتهاء 5م)
-MAX_FUTURE_EXIT_GAP_MINUTES = 2    # أقصى تسامح زمني في طابع شمعة الإغلاق (< 5 دقائق منعاً لحسم صفقة 5م بشمعة 10م)
+CANDLE_DURATION_MINUTES = 15
+TRADE_DURATION_MINUTES = 15        # مدة الصفقة: 15 دقيقة (شمعة M15 واحدة)
+FREEZE_DURATION_MINUTES = 0        # تجميد فقط طوال مدة الصفقة (15 دقيقة)
+MAX_SIGNAL_AGE_MINUTES = 12        # تجاهل الشموع التي أغلقت قبل أكثر من 12 دقيقة (شمعة M15)
+MAX_FUTURE_EXIT_GAP_MINUTES = 5    # أقصى تسامح زمني في طابع شمعة الإغلاق (أقل من 15 دقيقة)
 EXIT_RESOLUTION_TIMEOUT_MINS = 30  # مهلة انتظار نشر شمعة الإغلاق من المصدر قبل إلغاء الصفقة
 STALE_TRADE_DROP_HOURS = 48        # إسقاط أي صفقة يتيمة تعذر جلب بياناتها لأكثر من 48 ساعة
 LEGACY_TRADE_DURATION_MINUTES = 10  # صفقات محفوظة قبل v1.8 بدون حقل duration_minutes كانت 10 دقائق
 OHLC_FLOAT_REL_TOL = 1e-5          # تسامح تقريب float32 من Yahoo Finance قبل إسقاط الشمعة
 
 BB_PERIOD = 20
-BB_STD = 2.0
+BB_STD = 2.5
 BB_DDOF = 1                        # 1 = انحراف معياري عينة (pandas الافتراضي، مطابق للباك-تست)
-MIN_BARS = 100                     # أقل عدد شموع لاستقرار Wilder RSI/ADX
-RSI_PERIOD = 14
-RSI_OVERSOLD = 25.0
-RSI_OVERBOUGHT = 75.0
-ADX_PERIOD = 14
-ADX_MAX = 25.0
+MIN_BARS = 220                     # 200 EMA + 20 BB + هامش
+EMA_TREND_PERIOD = 200             # فلتر الترند: الشراء فقط فوقه والبيع فقط تحته
 
 RISK_PER_TRADE_USD = 10.0
 PAYOUT_RATE = 0.85
-DRIFT_WARN_PIPS = 3.0              # تنبيه الانجراف المناسب لفريم 5 دقائق
+DRIFT_WARN_PIPS = 3.0              # تنبيه الانجراف
 
 TG_MAX_LEN = 3800
 HISTORY_CAP = 20000
@@ -212,7 +214,7 @@ def _safe_int(val, default: int = 0, min_val: int = 0) -> int:
 
 
 def _trade_duration_mins(trade: dict) -> int:
-    """إرجاع مدة الصفقة المحفوظة (أو الافتراضية 5 دقائق) بأمان ضد القيم التالفة أو inf/NaN."""
+    """إرجاع مدة الصفقة المحفوظة (أو الافتراضية) بأمان ضد القيم التالفة أو inf/NaN."""
     if "duration_minutes" not in trade:
         return LEGACY_TRADE_DURATION_MINUTES
     raw = trade.get("duration_minutes")
@@ -548,13 +550,13 @@ class StateManager:
 
 
 # ═══════════════════════════════════════════════
-# 4. محرك البيانات والاستراتيجية (M5 RSI14_25 | 5m)
+# 4. محرك البيانات والاستراتيجية (BB20/2.5 + EMA200 | M15)
 # ═══════════════════════════════════════════════
 
 def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
     """
-    حساب مؤشرات BB(20, 2.0) و Wilder RSI(14) و Wilder ADX(14) بدقة مطابقة
-    تماماً لمعادلات الباك-تست بدون تلويث فترة الإحماء وبدون قسمة على صفر.
+    حساب BB(20, 2.5) و EMA(200) بنفس معادلات الباك-تست المعتمد
+    (pandas ewm لـ EMA، و std بعينة ddof=1 للبولنجر) بدون تلويث فترة الإحماء.
     """
     if df is None or len(df) < MIN_BARS:
         return None
@@ -570,47 +572,10 @@ def compute_indicators(df: pd.DataFrame) -> Optional[pd.DataFrame]:
     df['BB_UPPER'] = sma20 + (BB_STD * std20)
     df['BB_LOWER'] = sma20 - (BB_STD * std20)
 
-    # 2. Wilder RSI (14) مع حماية القسمة على صفر دون المساس بـ NaN فترة الإحماء
-    delta = c.diff()
-    gain = delta.clip(lower=0.0)
-    loss = -delta.clip(upper=0.0)
-    avg_gain = gain.ewm(alpha=1.0 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
-    avg_loss = loss.ewm(alpha=1.0 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
-    rs = avg_gain / avg_loss.replace(0.0, np.nan)
-    rsi = 100.0 - (100.0 / (1.0 + rs))
-    rsi = rsi.where(avg_loss != 0.0, np.where(avg_gain > 0.0, 100.0, 50.0))
-    df['RSI14'] = rsi
+    # 2. EMA 200 — the trend filter that the validated rule depends on
+    df['EMA200'] = c.ewm(span=EMA_TREND_PERIOD, adjust=False, min_periods=EMA_TREND_PERIOD).mean()
 
-    # 3. Wilder ADX (14) — يحافظ على NaN في فترة الإحماء ويعالج atr==0 فقط
-    tr = pd.concat([
-        h - l,
-        (h - c.shift(1)).abs(),
-        (l - c.shift(1)).abs(),
-    ], axis=1).max(axis=1)
-    atr = tr.ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean()
-
-    up_move = h - h.shift(1)
-    down_move = l.shift(1) - l
-    plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
-    minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
-
-    atr_safe = atr.replace(0.0, np.nan)
-    plus_di = 100.0 * pd.Series(plus_dm, index=df.index).ewm(
-        alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False
-    ).mean() / atr_safe
-    minus_di = 100.0 * pd.Series(minus_dm, index=df.index).ewm(
-        alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False
-    ).mean() / atr_safe
-
-    plus_di = plus_di.where(atr != 0.0, 0.0)
-    minus_di = minus_di.where(atr != 0.0, 0.0)
-
-    di_sum = plus_di + minus_di
-    dx = 100.0 * (plus_di - minus_di).abs() / di_sum.replace(0.0, np.nan)
-    dx = dx.where(di_sum != 0.0, 0.0)
-    df['ADX14'] = dx.ewm(alpha=1.0 / ADX_PERIOD, min_periods=ADX_PERIOD, adjust=False).mean()
-
-    df.dropna(subset=['Open', 'High', 'Low', 'Close', 'BB_UPPER', 'BB_LOWER', 'RSI14', 'ADX14'], inplace=True)
+    df.dropna(subset=['Open', 'High', 'Low', 'Close', 'BB_UPPER', 'BB_LOWER', 'EMA200'], inplace=True)
     return df
 
 
@@ -666,7 +631,7 @@ def get_raw_candles(symbol: str, interval: str = CANDLE_INTERVAL, period: str = 
         df['High'] = np.maximum(df['High'], df[['Open', 'Close']].max(axis=1))
         df['Low'] = np.minimum(df['Low'], df[['Open', 'Close']].min(axis=1))
 
-        # استبعاد الشمعة الحالية غير المغلقة على فريم 5 دقائق
+        # استبعاد الشمعة الحالية غير المغلقة على فريم 15 دقيقة
         now_utc = pd.Timestamp.now(tz="UTC")
         while not df.empty and (df.index[-1] + pd.Timedelta(minutes=CANDLE_DURATION_MINUTES)) > now_utc:
             df = df.iloc[:-1]
@@ -711,19 +676,16 @@ def analyze_market_smart(symbol: str) -> Optional[dict]:
     close_p = float(curr['Close'])
     bb_u = float(curr['BB_UPPER'])
     bb_l = float(curr['BB_LOWER'])
-    rsi14 = float(curr['RSI14'])
-    adx14 = float(curr['ADX14'])
+    ema200 = float(curr['EMA200'])
 
-    if not all(np.isfinite([open_p, close_p, bb_u, bb_l, rsi14, adx14])):
+    if not all(np.isfinite([open_p, close_p, bb_u, bb_l, ema200])):
         return None
 
-    if adx14 >= ADX_MAX:
-        return None
-
+    # The validated rule: band reversion, but only in the direction the 200 EMA allows.
     signal_type = None
-    if close_p < open_p and close_p < bb_l and rsi14 < RSI_OVERSOLD:
+    if close_p < bb_l and close_p > ema200:
         signal_type = "CALL"
-    elif close_p > open_p and close_p > bb_u and rsi14 > RSI_OVERBOUGHT:
+    elif close_p > bb_u and close_p < ema200:
         signal_type = "PUT"
 
     if signal_type is None:
@@ -734,15 +696,15 @@ def analyze_market_smart(symbol: str) -> Optional[dict]:
         "type": signal_type,
         "price": close_p,
         "time": candle_time,
-        "rsi14": rsi14,
-        "adx14": adx14,
+        "ema200": ema200,
         "bb_upper": bb_u,
         "bb_lower": bb_l,
+        "dist_to_ema_pct": (close_p - ema200) / ema200 * 100.0,
     }
 
 
 # ═══════════════════════════════════════════════
-# 5. نظام الحسم التلقائي الذري (انتهاء 5 دقائق = شمعة واحدة 5m)
+# 5. نظام الحسم التلقائي الذري (انتهاء 15 دقيقة = شمعة M15 واحدة)
 # ═══════════════════════════════════════════════
 
 def resolve_pending_trades(sm: StateManager):
@@ -861,7 +823,7 @@ def resolve_pending_trades(sm: StateManager):
             exit_gaza_str = to_gaza(expected_exit_close_time).strftime('%H:%M')
 
             result_msg = (
-                f"{emoji} *| نتيجة استراتيجية الـ 5 دقائق:* `{format_pair(sym)}`\n\n"
+                f"{emoji} *| نتيجة صفقة بولنجر + ترند:* `{format_pair(sym)}`\n\n"
                 f"📈 *الاتجاه:* `{dr}`\n"
                 f"⏰ *وقت الدخول:* `{actual_entry_close_time.strftime('%H:%M')} UTC` (`{entry_gaza_str}` غزة)\n"
                 f"🏁 *وقت الإغلاق ({trade_dur}م):* `{expected_exit_close_time.strftime('%H:%M')} UTC` (`{exit_gaza_str}` غزة)\n"
@@ -912,7 +874,7 @@ AR_DAYS = {
 
 def _actual_entry_utc_dt(t: dict) -> Optional[datetime]:
     """
-    حساب وقت الدخول الفعلي للصفقة (إغلاق شمعة الإشارة = entry_time + 5 دقائق)
+    حساب وقت الدخول الفعلي للصفقة (إغلاق شمعة الإشارة = entry_time + 15 دقيقة)
     لضمان نسب إشارات الساعة 10:00 (شمعة 09:55) إلى الساعة 10:00 وليس 09:00.
     """
     d = _to_utc_dt(t.get('entry_time'))
@@ -1033,7 +995,7 @@ def _streaks(seq: list) -> tuple:
 def build_first_trade_section(trades: list, show_details: bool = False) -> str:
     picks = _first_trade_per_day(trades)
     if not picks:
-        return ("*🎯 استراتيجية الصفقة الأولى يومياً:*\n"
+        return ("*🎯 محاكاة الصفقة الأولى يومياً:*\n"
                 "ℹ️ _لا توجد صفقات كافية لحساب هذه الاستراتيجية في هذه الفترة._\n\n")
 
     fl = [t for _, t in picks]
@@ -1042,7 +1004,7 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
     capital = _clean_zero(s["wins"] * RISK_PER_TRADE_USD * PAYOUT_RATE - s["losses"] * RISK_PER_TRADE_USD)
 
     lines = [
-        "*🎯 استراتيجية الصفقة الأولى يومياً:*",
+        "*🎯 محاكاة الصفقة الأولى يومياً:*",
         "ℹ️ _محاكاة: صفقة واحدة كل يوم — أول إشارة ثم إغلاق المنصة._",
         f"• *عدد الأيام المتداولة:* `{s['total']}` يوم",
         f"• *النتيجة:* ✅ `{s['wins']}` رابحة | ❌ `{s['losses']}` خاسرة | ⚪ `{s['voids']}` تعادل",
@@ -1071,7 +1033,7 @@ def build_first_trade_section(trades: list, show_details: bool = False) -> str:
 
 def build_report_message(trades_list: list, report_type: str, period_name: str,
                          include_first: bool = True, show_details: bool = False) -> str:
-    header = (f"*📊 التقرير {report_type} — بوت استراتيجية الـ 5 دقائق* (`RSI14_25` | `5m`)\n"
+    header = (f"*📊 التقرير {report_type} — بولنجر + ترند* (`BB20/2.5 + EMA200` | `M15`)\n"
               f"🗓 *الفترة:* `{period_name}`\n"
               f"🕒 *ساعات التداول:* `10:00 ص – 10:00 م` (توقيت غزة)\n\n")
 
@@ -1373,7 +1335,7 @@ def main():
     local_now = get_palestine_now_safe()
     log.info("=" * 60)
     log.info(
-        f"STARTING {BOT_NAME} | M5 -> {TRADE_DURATION_MINUTES}m (28 Pairs | "
+        f"STARTING {BOT_NAME} | M15 BB(20,2.5)+EMA200 -> {TRADE_DURATION_MINUTES}m ({len(TRADING_SYMBOLS)} Pairs | "
         f"Hours: {TRADING_START_HOUR:02d}:00-{TRADING_END_HOUR:02d}:00 | "
         f"Reports @ {REPORT_HOUR:02d}:{REPORT_MINUTE:02d})"
     )
@@ -1450,20 +1412,19 @@ def main():
                 log.info(f"{sym} {result['type']} | live price unavailable (display only)")
 
             msg = (
-                f"*⚡ إشارة استراتيجية الـ 5 دقائق #{signal_num}*\n\n"
+                f"*⚡ إشارة بولنجر + ترند #{signal_num}*\n\n"
                 f"📊 *الزوج:* `{format_pair(result['symbol'])}`\n"
                 f"📈 *الاتجاه:* {arrow}\n"
-                f"💰 *سعر الإشارة (إغلاق 5m):* `{format_price(result['price'], sym)}`\n"
+                f"💰 *سعر الدخول (إغلاق M15):* `{format_price(result['price'], sym)}`\n"
                 f"⚡ *السعر الآن:* {drift_txt}\n\n"
-                f"*تحليل الشروط* (`RSI14_25`):\n"
-                f"✅ تشبّع حاد: `RSI(14) = {result['rsi14']:.1f}`\n"
-                f"✅ سوق عرضي مناسب: `ADX(14) = {result['adx14']:.1f} < 25`\n"
-                f"✅ إغلاق خارج `BB(20, 2.0)` مع تأكيد لون الشمعة\n\n"
-                f"⏱️ *مدة الصفقة:* `5 دقائق` (شمعة واحدة)\n"
+                f"*شروط الاستراتيجية*:\n"
+                f"✅ إغلاق خارج `BB(20, 2.5)`\n"
+                f"✅ مع اتجاه `EMA(200)` — الفارق `{result['dist_to_ema_pct']:+.3f}%`\n\n"
+                f"⏱️ *مدة الصفقة:* `15 دقيقة` (شمعة M15 واحدة)\n"
                 f"⌛ *انتهاء الصفقة:* `{expiry_utc.strftime('%H:%M')} UTC` (`{expiry_gaza}` غزة)\n"
-                f"💰 *شرط الـ payout:* 85% فأعلى فقط\n\n"
+                f"💰 *شرط الربح:* عائد أعلى من 82.1% (تعادل الاختبار)\n\n"
                 f"🕒 *وقت وصول الإشارة:* {arrival_time_gaza} (غزة)\n"
-                f"📝 *الاستراتيجية:* `M5 RSI14_25` | `10:00–22:00` | `5m`"
+                f"📝 *الاستراتيجية:* `M15 BB(20,2.5) + EMA200` | `10:00–22:00` | `15m`"
             )
 
             if send_telegram(msg):
