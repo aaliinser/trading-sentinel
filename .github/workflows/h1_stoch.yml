@@ -1,6 +1,6 @@
-# ملاحظة: اسم ملف الحالة لازم يطابق STATE_FILE داخل البوت (v1.9: "state_m5_rsi14_v1.json").
+# ملاحظة: اسم ملف الحالة لازم يطابق STATE_FILE داخل البوت (v2.0: "state_m15_bb_trend.json").
 # لو غيّرت STATE_FILE بالكود، غيّر STATE_FILE هون بنفس الاسم بالضبط.
-name: M5 RSI14 Sniper Bot (State Persistent v1.2)
+name: M15 Bollinger Trend Bot (State Persistent v2.0)
 
 on:
   repository_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: m5-rsi14-sniper-state-group
+  group: m15-bb-trend-state-group
   cancel-in-progress: false
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      STATE_FILE: state_m5_rsi14_v1.json
+      STATE_FILE: state_m15_bb_trend.json
 
     steps:
       - name: Checkout repository
@@ -38,14 +38,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install pandas numpy yfinance requests tzdata
 
-      - name: Clean Hidden Chars & Run M5 Bot Script
+      - name: Clean Hidden Chars & Run M15 Bot Script
         env:
           PYTHONUNBUFFERED: "1"
           TZ: "Asia/Hebron"
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
         run: |
-          python -c "p='h1_stoch_bot.py'; s=open(p,encoding='utf-8').read().replace('\u00a0',' ').replace('\u200b',''); open(p,'w',encoding='utf-8').write(s)"
+          python -c "p='h1_stoch_bot.py'; s=open(p,encoding='utf-8').read().replace('\\u00a0',' ').replace('\\u200b',''); open(p,'w',encoding='utf-8').write(s)"
           python h1_stoch_bot.py
 
       - name: Persist bot state (Safe Pull, Commit & Push)
@@ -63,7 +63,7 @@ jobs:
           if git diff --cached --quiet; then
             echo ">>> State unchanged. No commit needed."
           else
-            git commit -m "chore: auto-persist M5 bot state [skip ci]"
+            git commit -m "chore: auto-persist M15 bot state [skip ci]"
             pushed=0
             for i in 1 2 3; do
               if git pull --rebase --autostash origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }}; then
